@@ -73,6 +73,11 @@ public class AgentFileAssetDO {
     private Integer uploadStatus;
 
     /**
+     * 是否默认简历：0 否 1 是
+     */
+    private Integer isDefault;
+
+    /**
      * 备注
      */
     private String remark;
