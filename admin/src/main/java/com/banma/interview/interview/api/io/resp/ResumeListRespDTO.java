@@ -1,7 +1,5 @@
 package com.banma.interview.interview.api.io.resp;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 
 import java.util.Date;
@@ -13,13 +11,8 @@ import java.util.Date;
 public class ResumeListRespDTO {
 
     /**
-     * 简历 id。
-     *
-     * <p><b>为什么序列化成字符串</b>：`agent_file_asset.id` 是 19 位大整数（雪花风格自增起点），
-     * 超出 JavaScript `Number.MAX_SAFE_INTEGER`（16 位）。直接给数字会被 JS 四舍五入，
-     * 前端再拿它调删除/设默认接口时就查不到记录（表现为「简历不存在或无权访问」）。</p>
+     * 简历 id
      */
-    @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
     /** 文件名 */
