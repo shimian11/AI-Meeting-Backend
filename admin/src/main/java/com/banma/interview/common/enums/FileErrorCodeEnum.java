@@ -32,7 +32,10 @@ public enum FileErrorCodeEnum implements IErrorCode {
     FILE_PRESIGN_FAILED("B000508", "生成文件访问地址失败"),
 
     /** 对象删除失败 */
-    FILE_DELETE_FAILED("B000509", "文件删除失败");
+    FILE_DELETE_FAILED("B000509", "文件删除失败"),
+
+    /** 简历不存在或不属于当前用户 */
+    FILE_NOT_FOUND("B000510", "简历不存在或无权访问");
 
     private final String code;
 
