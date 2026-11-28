@@ -1,6 +1,7 @@
 package com.banma.interview.agent.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.banma.interview.interview.api.io.resp.ResumeListRespDTO;
 import com.banma.interview.storage.infrastructure.MinioProperties;
 import com.banma.interview.storage.infrastructure.MinioStorageService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -22,11 +23,12 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 /**
  * 智能体文件资产服务实现：负责文件存储并持久化文件资产记录。
- * 上传链路改为 MinIO 存储（6G，ADR-016）。
+ * 上传链路改为 MinIO 存储。
  */
 @Slf4j
 @Service
@@ -36,11 +38,14 @@ public class AgentFileAssetServiceImpl extends ServiceImpl<AgentFileAssetMapper,
 
     private static final String DEFAULT_BIZ_TYPE = "general";
     private static final String SOURCE_PLATFORM_MINIO = "minio";
+    private static final String RESUME_EXT = "pdf";
+
+    /** 简历业务类型（上传时前端带 bizType=resume，列表按它过滤） */
+    private static final String BIZ_TYPE_RESUME = "resume";
     /** 简历大小上限：20MB */
     private static final long MAX_RESUME_SIZE = 20L * 1024 * 1024;
     /** PDF 文件头魔数 */
     private static final String PDF_MAGIC = "%PDF-";
-    private static final String RESUME_EXT = "pdf";
 
     private final MinioStorageService  minioStorageService;
     private final MinioProperties  minioProperties;
@@ -100,6 +105,12 @@ public class AgentFileAssetServiceImpl extends ServiceImpl<AgentFileAssetMapper,
         fileAssetDO.setCreateTime(now);
         fileAssetDO.setUpdateTime(now);
         fileAssetDO.setDelFlag(0);
+        //当用户还没有简历时，首份自动设为默认
+        Long existing = lambdaQuery().eq(AgentFileAssetDO::getUserName, fileAssetDO.getUserName())
+                .eq(AgentFileAssetDO::getBizType, BIZ_TYPE_RESUME)
+                .eq(AgentFileAssetDO::getDelFlag, 0)
+                .count();
+        fileAssetDO.setIsDefault(existing == 0 ? 1 : 0);
 
         if (!save(fileAssetDO)) {
             throw new ClientException("保存文件资产记录失败", FileErrorCodeEnum.FILE_RECORD_SAVE_FAILED);
@@ -116,6 +127,106 @@ public class AgentFileAssetServiceImpl extends ServiceImpl<AgentFileAssetMapper,
         respDTO.setFileUrl(minioStorageService.presignedGetUrl(bucket, objectKey, null));
         respDTO.setCreateTime(fileAssetDO.getCreateTime());
         return respDTO;
+    }
+
+    /**
+     * 查询某用户的简历列表（按更新时间倒序）。
+     *
+     * @param username 登录用户名（= 邮箱）
+     * @return 含预签名预览地址的列表
+     */
+    @Override
+    public List<ResumeListRespDTO> listResumes(String username) {
+        List<AgentFileAssetDO> reusmesList = lambdaQuery().eq(AgentFileAssetDO::getUserName, username)
+                .eq(AgentFileAssetDO::getBizType, BIZ_TYPE_RESUME)
+                .eq(AgentFileAssetDO::getDelFlag, 0)
+                .orderByDesc(AgentFileAssetDO::getUpdateTime)
+                .list();
+
+        return reusmesList.stream().map(resume -> {
+            ResumeListRespDTO resumeListRespDTO = new ResumeListRespDTO();
+            resumeListRespDTO.setId(resume.getId());
+            resumeListRespDTO.setFileName(resume.getFileName());
+            resumeListRespDTO.setFileSize(resume.getFileSize());
+            resumeListRespDTO.setUpdateTime(resume.getUpdateTime());
+            resumeListRespDTO.setIsDefault(resume.getIsDefault());
+            if(StrUtil.isNotBlank(resume.getMinioKey())) {
+                resumeListRespDTO.setPreviewUrl(minioStorageService.presignedGetUrl(
+                        minioProperties.getBucketResume(), resume.getMinioKey(),null
+                ));
+            }
+            return resumeListRespDTO;
+        }).toList();
+    }
+
+    /**
+     * 设为默认简历：先把该用户其他简历的默认位清零，再置位目标。
+     *
+     * @param id       简历 id
+     * @param username 登录用户名（归属校验）
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void setDefaultResume(Long id, String username) {
+        //（1）校验归属
+        AgentFileAssetDO target = requireOwnedResume(id, username);
+        //（2）先清理其他的默认值
+        lambdaUpdate().eq(AgentFileAssetDO::getUserName, username)
+                .eq(AgentFileAssetDO::getBizType, BIZ_TYPE_RESUME)
+                .eq(AgentFileAssetDO::getDelFlag, 0)
+                .set(AgentFileAssetDO::getIsDefault, 0)
+                .update();
+
+        target.setIsDefault(1);
+        target.setUpdateTime(new Date());
+        updateById(target);
+    }
+
+    /**
+     * 逻辑删除简历；若删的是默认简历，顺延最新一份为默认。
+     *
+     * @param id       简历 id
+     * @param username 登录用户名（归属校验）
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteResume(Long id, String username) {
+        //1、校验归属
+        AgentFileAssetDO target = requireOwnedResume(id, username);
+        boolean isDefault = target.getIsDefault() != null && target.getIsDefault() == 1;
+        //2、逻辑删除
+        target.setDelFlag(1);
+        target.setUpdateTime(new Date());
+        updateById(target);
+        //3、删除的是默认简历 -》 顺延一份最新的为默认
+        if(isDefault) {
+            AgentFileAssetDO next = lambdaQuery().eq(AgentFileAssetDO::getUserName, username)
+                    .eq(AgentFileAssetDO::getBizType, BIZ_TYPE_RESUME)
+                    .eq(AgentFileAssetDO::getDelFlag, 0)
+                    .orderByDesc(AgentFileAssetDO::getUpdateTime)
+                    .last("limit 1")
+                    .one();
+            if(next != null) {
+                next.setIsDefault(1);
+                next.setUpdateTime(new Date());
+                updateById(next);
+            }
+        }
+    }
+
+    /**
+     * 校验简历归属，取不到即认为无权访问。
+     */
+    private AgentFileAssetDO requireOwnedResume(Long id, String username) {
+        AgentFileAssetDO resume = lambdaQuery().eq(AgentFileAssetDO::getId, id)
+                .eq(AgentFileAssetDO::getUserName, username)
+                .eq(AgentFileAssetDO::getBizType, BIZ_TYPE_RESUME)
+                .eq(AgentFileAssetDO::getDelFlag, 0)
+                .one();
+        if(resume == null) {
+            throw new ClientException("简历不存在或无权访问", FileErrorCodeEnum.FILE_NOT_FOUND);
+        }
+        return resume;
     }
 
     /**
