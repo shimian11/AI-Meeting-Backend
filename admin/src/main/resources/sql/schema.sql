@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS agent_file_asset
     file_url        VARCHAR(1024)                        NOT NULL COMMENT '访问URL（预签名，15分钟有效）',
     minio_key       VARCHAR(512)                         NULL COMMENT 'MinIO 对象键（永久有效，重灌/删除依据，6G 填充）',
     upload_status   TINYINT     DEFAULT 1                NOT NULL COMMENT '上传状态：1成功 2失败',
+    is_default      TINYINT(1)  DEFAULT 0                NOT NULL COMMENT '是否默认简历：0 否 1 是（同一用户最多一份为 1，业务层保证）',
     remark          VARCHAR(255)                         NULL COMMENT '备注',
     create_time     DATETIME    DEFAULT CURRENT_TIMESTAMP NULL COMMENT '创建时间',
     update_time     DATETIME    DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
