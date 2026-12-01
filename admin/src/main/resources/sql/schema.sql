@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS t_user
     password      VARCHAR(512) NULL COMMENT '密码（BCrypt 哈希，2026-11-11 起禁明文）',
     real_name     VARCHAR(256) NULL COMMENT '真实姓名',
     phone         VARCHAR(128) NULL COMMENT '手机号（预留）',
+    direction     VARCHAR(16)  NULL COMMENT '面试方向（后端开发/前端开发/物联网开发/大数据），未设置为 NULL',
     mail          VARCHAR(512) NULL COMMENT '邮箱（登录凭据，唯一）',
     deletion_time BIGINT       NULL COMMENT '注销时间戳',
     create_time   DATETIME     NULL COMMENT '创建时间',
