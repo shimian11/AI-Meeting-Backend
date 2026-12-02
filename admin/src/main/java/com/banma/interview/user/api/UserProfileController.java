@@ -7,6 +7,7 @@ import com.banma.interview.common.convention.result.Results;
 import com.banma.interview.interview.api.io.resp.ResumeListRespDTO;
 import com.banma.interview.user.api.io.req.DirectionUpdateReqDTO;
 import com.banma.interview.user.api.io.req.JobTargetCreateReqDTO;
+import com.banma.interview.user.api.io.req.JobTargetStatusUpdateReqDTO;
 import com.banma.interview.user.api.io.resp.JobTargetRespDTO;
 import com.banma.interview.user.api.io.resp.UserProfileRespDTO;
 import com.banma.interview.user.service.UserProfileService;
@@ -71,7 +72,7 @@ public class UserProfileController {
     }
 
     /**
-     * 新增目标岗位（公司与岗位必填，进度四态白名单）。
+     * 新增目标岗位（公司与岗位必填，进度五态白名单）。
      */
     @PostMapping("/profile/jobs")
     public Result<JobTargetRespDTO> createJob(@RequestBody JobTargetCreateReqDTO req,
@@ -85,6 +86,17 @@ public class UserProfileController {
     @DeleteMapping("/profile/jobs/{id}")
     public Result<Void> deleteJob(@PathVariable Long id, @CurrentUser Long userId) {
         userProfileService.deleteJob(id, userId);
+        return Results.success();
+    }
+
+    /**
+     * 更新岗位进度（五态白名单，按 id + 当前用户校验归属）。
+     */
+    @PutMapping("/profile/jobs/{id}/status")
+    public Result<Void> updateJobStatus(@PathVariable Long id,
+                                        @RequestBody JobTargetStatusUpdateReqDTO req,
+                                        @CurrentUser Long userId) {
+        userProfileService.updateJobStatus(id, req.getStatus(), userId);
         return Results.success();
     }
 

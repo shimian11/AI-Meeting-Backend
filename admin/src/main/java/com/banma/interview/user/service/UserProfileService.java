@@ -51,4 +51,13 @@ public interface UserProfileService {
      * @param userId 登录用户 id
      */
     void deleteJob(Long id, Long userId);
+
+    /**
+     * 更新岗位进度（五态白名单校验，按 id + userId 校验归属）
+     *
+     * @param id     岗位 id
+     * @param status 新进度
+     * @param userId 登录用户 id
+     */
+    void updateJobStatus(Long id, String status, Long userId);
 }

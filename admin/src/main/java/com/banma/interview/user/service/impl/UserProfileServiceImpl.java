@@ -91,7 +91,7 @@ public class UserProfileServiceImpl extends ServiceImpl<UserMapper, UserDO>
         if(req == null || StrUtil.isBlank(req.getCompany()) || StrUtil.isBlank(req.getRole())) {
             throw new ClientException("公司与岗位为必填项");
         }
-        // （2）进度校验：空则默认已投递，非空必须在四态内
+        // （2）进度校验：空则默认「意向」，非空必须在五态内
         String status = StrUtil.isBlank(req.getStatus()) ? DEFAULT_JOB_STATUS : req.getStatus().trim();
         if(!VALID_JOB_STATUSES.contains(status)) {
             throw new ClientException("岗位进度非法，合法值：" + VALID_JOB_STATUSES);
@@ -119,6 +119,24 @@ public class UserProfileServiceImpl extends ServiceImpl<UserMapper, UserDO>
             throw new ClientException("岗位不存在或无权访问");
         }
         log.info("目标岗位已删除 userId={} id={}", userId, id);
+    }
+
+    @Override
+    public void updateJobStatus(Long id, String status, Long userId) {
+        // （1）白名单校验：与新增共用同一组枚举
+        if(status == null || !VALID_JOB_STATUSES.contains(status)) {
+            throw new ClientException("岗位进度非法，合法值：" + VALID_JOB_STATUSES);
+        }
+        // （2）条件更新：id + userId 一步完成归属校验，命中 0 行即不存在或无权
+        JobTargetDO update = new JobTargetDO();
+        update.setStatus(status);
+        int rows = jobTargetMapper.update(update, Wrappers.lambdaUpdate(JobTargetDO.class)
+                .eq(JobTargetDO::getId, id)
+                .eq(JobTargetDO::getUserId, userId));
+        if(rows == 0) {
+            throw new ClientException("岗位不存在或无权访问");
+        }
+        log.info("目标岗位进度已更新 userId={} id={} status={}", userId, id, status);
     }
 
     /**
