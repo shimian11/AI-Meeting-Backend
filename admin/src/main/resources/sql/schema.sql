@@ -63,6 +63,21 @@ CREATE TABLE IF NOT EXISTS admin_permission
     KEY idx_username (username)
 );
 
+-- 用户档案·目标岗位：档案页维护的投递记录（一人多条）
+CREATE TABLE IF NOT EXISTS t_job_target
+(
+    id          BIGINT AUTO_INCREMENT COMMENT 'ID'
+        PRIMARY KEY,
+    user_id     BIGINT       NOT NULL COMMENT '用户ID',
+    company     VARCHAR(128) NOT NULL COMMENT '目标公司',
+    role        VARCHAR(128) NOT NULL COMMENT '目标岗位',
+    city        VARCHAR(64)  NULL COMMENT '城市',
+    status      VARCHAR(16)  NOT NULL DEFAULT '意向' COMMENT '进度：意向/已投递/面试中/已拿offer/已挂',
+    create_time DATETIME     NULL COMMENT '创建时间',
+    update_time DATETIME     NULL COMMENT '修改时间',
+    KEY idx_user_id (user_id)
+);
+
 -- ============================================================
 -- Agent 域
 -- ============================================================
