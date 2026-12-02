@@ -24,7 +24,7 @@ public class JobTargetCreateReqDTO {
     private String city;
 
     /**
-     * 进度：已投递 / 面试中 / 已拿offer / 已挂；空则默认「已投递」
+     * 进度：意向 / 已投递 / 面试中 / 已拿offer / 已挂；空则默认「意向」
      */
     private String status;
 }
