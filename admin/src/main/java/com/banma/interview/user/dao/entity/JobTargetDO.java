@@ -43,7 +43,7 @@ public class JobTargetDO {
     private String city;
 
     /**
-     * 进度：已投递 / 面试中 / 已拿offer / 已挂
+     * 进度：意向 / 已投递 / 面试中 / 已拿offer / 已挂
      */
     private String status;
 
