@@ -6,6 +6,8 @@ import com.banma.interview.common.convention.result.Result;
 import com.banma.interview.common.convention.result.Results;
 import com.banma.interview.interview.api.io.resp.ResumeListRespDTO;
 import com.banma.interview.user.api.io.req.DirectionUpdateReqDTO;
+import com.banma.interview.user.api.io.req.JobTargetCreateReqDTO;
+import com.banma.interview.user.api.io.resp.JobTargetRespDTO;
 import com.banma.interview.user.api.io.resp.UserProfileRespDTO;
 import com.banma.interview.user.service.UserProfileService;
 import lombok.RequiredArgsConstructor;
@@ -51,11 +53,11 @@ public class UserProfileController {
     }
 
     /**
-     * 查询档案（面试方向）。
+     * 查询档案（面试方向 + 目标岗位）。
      */
     @GetMapping("/profile")
-    public Result<UserProfileRespDTO> getProfile(@CurrentUser String username) {
-        return Results.success(userProfileService.getProfile(username));
+    public Result<UserProfileRespDTO> getProfile(@CurrentUser Long userId) {
+        return Results.success(userProfileService.getProfile(userId));
     }
 
     /**
@@ -63,8 +65,26 @@ public class UserProfileController {
      */
     @PutMapping("/profile/direction")
     public Result<Void> updateDirection(@RequestBody DirectionUpdateReqDTO req,
-                                        @CurrentUser String username) {
-        userProfileService.updateDirection(req.getDirection(), username);
+                                        @CurrentUser Long userId) {
+        userProfileService.updateDirection(req.getDirection(), userId);
+        return Results.success();
+    }
+
+    /**
+     * 新增目标岗位（公司与岗位必填，进度四态白名单）。
+     */
+    @PostMapping("/profile/jobs")
+    public Result<JobTargetRespDTO> createJob(@RequestBody JobTargetCreateReqDTO req,
+                                              @CurrentUser Long userId) {
+        return Results.success(userProfileService.createJob(req, userId));
+    }
+
+    /**
+     * 删除目标岗位（物理删，按 id + 当前用户校验归属）。
+     */
+    @DeleteMapping("/profile/jobs/{id}")
+    public Result<Void> deleteJob(@PathVariable Long id, @CurrentUser Long userId) {
+        userProfileService.deleteJob(id, userId);
         return Results.success();
     }
 
