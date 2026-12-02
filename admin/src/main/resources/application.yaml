@@ -268,3 +268,11 @@ banma:
   mail:
     code-ttl-minutes: 5                 # 验证码有效期（分钟）
     send-interval-seconds: 60           # 同邮箱发送间隔（秒）
+
+# ── MyBatis-Plus 全局主键策略──
+# 与 DDL 的 AUTO_INCREMENT 对齐：实体漏写 @TableId(type=AUTO) 时也走数据库自增，
+# 而不是 MyBatis-Plus 默认的 ASSIGN_ID（雪花 19 位）。真需要"插入前就有 id"的表再单独标注。
+mybatis-plus:
+  global-config:
+    db-config:
+      id-type: auto
