@@ -144,7 +144,6 @@ banma-interview:
 
   agent-binding:
     general-agent-chat: ${BANMA_AGENT_GENERAL_CHAT:通用智能体}
-    interview-question-extraction: ${BANMA_AGENT_INTERVIEW_QUESTION_EXTRACTION:面试出题官}
     interview-answer-evaluation: ${BANMA_AGENT_INTERVIEW_ANSWER_EVALUATION:用户答案评分官}
     interview-demeanor: ${BANMA_AGENT_INTERVIEW_DEMEANOR:神态分析官}
     interview-question-asking: ${BANMA_AGENT_INTERVIEW_QUESTION_ASKING:面试提问官}
