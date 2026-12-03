@@ -38,3 +38,6 @@ Thumbs.db
 
 # 回归脚本的本地凭据（含登录密码，禁入库）
 scripts/.regression.env
+
+# ===== AI 助手技能包（本地索引，不入库）=====
+skills/
