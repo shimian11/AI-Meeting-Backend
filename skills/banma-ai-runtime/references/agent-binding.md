@@ -5,7 +5,6 @@
 `application.yaml` 中的 `banma-interview.agent-binding` 负责把业务场景绑定到实际 Agent 名称：
 
 - `general-agent-chat -> 通用智能体`
-- `interview-question-extraction -> 面试出题官`
 - `interview-answer-evaluation -> 用户答案评分官`
 - `interview-demeanor -> 神态分析官`
 - `interview-question-asking -> 面试提问官`

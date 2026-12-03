@@ -5,7 +5,6 @@
 `BusinessAgentScene` 当前定义了这些场景：
 
 - `general-agent-chat` -> 默认名 `通用智能体`
-- `interview-question-extraction` -> 默认名 `面试出题官`，别名 `面试题出题官`
 - `interview-answer-evaluation` -> 默认名 `用户答案评分官`，别名 `面试答案评分官`
 - `interview-demeanor` -> 默认名 `神态分析官`，别名 `神态评分面试官`、`表情分析面试官`
 - `interview-question-asking` -> 默认名 `面试提问官`
