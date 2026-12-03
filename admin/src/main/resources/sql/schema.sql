@@ -82,64 +82,34 @@ CREATE TABLE IF NOT EXISTS t_job_target
 -- Agent 域
 -- ============================================================
 
--- 智能体配置表：每个 Agent 一行，行为由数据驱动
--- 智能体配置表
--- 2026-11-13（ADR-017）：删除 api_secret / api_key / api_flow_id / agent_type 四列。
---   前三个是讯飞星辰遗留（只写不读，且 apiKey 曾随查询接口明文返回）；
---   agent_type 是双路由开关，星辰通道已整体下线，开关无意义。
--- 凭证统一存 .env（BANMA_DEEPSEEK_API_KEY 等），本表不存任何密钥。
+-- 智能体注册表：业务只按 agent_name 查 id（建会话 / 评分 / 通用对话三个场景）
 CREATE TABLE IF NOT EXISTS agent_properties
 (
-    id          BIGINT AUTO_INCREMENT COMMENT 'ID'
+    id          BIGINT AUTO_INCREMENT COMMENT '主键ID'
         PRIMARY KEY,
-    agent_name  VARCHAR(256) NULL COMMENT '智能体名称',
-    create_time DATETIME     NULL COMMENT '创建时间',
-    update_time DATETIME     NULL COMMENT '修改时间',
-    del_flag    TINYINT(1)   DEFAULT 0 COMMENT '删除标识 0：未删除 1：已删除',
+    agent_name  VARCHAR(256) NOT NULL COMMENT '智能体名称（场景键，业务按它查找）',
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
     CONSTRAINT uk_agent_name UNIQUE (agent_name)
-);
+) COMMENT '智能体注册表：agent_name → id' COLLATE = utf8mb4_unicode_ci;
 
--- 智能体标签表：控制台筛选用
-CREATE TABLE IF NOT EXISTS agent_tag
-(
-    id          BIGINT AUTO_INCREMENT COMMENT 'ID'
-        PRIMARY KEY,
-    tag_name    VARCHAR(256)         NOT NULL COMMENT '标签名称',
-    agent_id    BIGINT               NOT NULL COMMENT '关联的智能体ID',
-    description VARCHAR(512)         NULL COMMENT '标签描述',
-    create_time DATETIME             NULL COMMENT '创建时间',
-    update_time DATETIME             NULL COMMENT '修改时间',
-    del_flag    TINYINT(1) DEFAULT 0 NULL COMMENT '删除标识 0：未删除 1：已删除',
-    KEY idx_agent_id (agent_id),
-    KEY idx_create_time (create_time),
-    KEY idx_tag_name (tag_name)
-);
 
--- 上传文件资产表：文件本体在外部存储，本表只存元数据 + 访问地址
+-- 上传文件资产表：文件本体在 MinIO，本表只存简历元数据
 CREATE TABLE IF NOT EXISTS agent_file_asset
 (
     id              BIGINT AUTO_INCREMENT COMMENT '主键ID'
         PRIMARY KEY,
-    session_id      VARCHAR(64)                           NULL COMMENT '会话ID',
     user_name       VARCHAR(64)                           NOT NULL COMMENT '上传用户名（值=邮箱）',
     biz_type        VARCHAR(32)  DEFAULT 'general'        NOT NULL COMMENT '业务类型：resume/kb/audio',
-    source_platform VARCHAR(32)  DEFAULT 'minio'          NOT NULL COMMENT '来源平台：minio（讯飞已下线）',
     file_name       VARCHAR(255)                         NOT NULL COMMENT '原始文件名',
-    file_ext        VARCHAR(32)                          NULL COMMENT '文件扩展名',
-    content_type    VARCHAR(128)                         NULL COMMENT 'MIME类型',
     file_size       BIGINT      DEFAULT 0                NOT NULL COMMENT '文件大小（字节）',
-    file_url        VARCHAR(1024)                        NOT NULL COMMENT '访问URL（预签名，15分钟有效）',
-    minio_key       VARCHAR(512)                         NULL COMMENT 'MinIO 对象键（永久有效，重灌/删除依据，6G 填充）',
-    upload_status   TINYINT     DEFAULT 1                NOT NULL COMMENT '上传状态：1成功 2失败',
+    minio_key       VARCHAR(512)                         NOT NULL COMMENT 'MinIO 对象键（现签 URL 与删除的唯一依据）',
     is_default      TINYINT(1)  DEFAULT 0                NOT NULL COMMENT '是否默认简历：0 否 1 是（同一用户最多一份为 1，业务层保证）',
-    remark          VARCHAR(255)                         NULL COMMENT '备注',
     create_time     DATETIME    DEFAULT CURRENT_TIMESTAMP NULL COMMENT '创建时间',
     update_time     DATETIME    DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    del_flag        TINYINT     DEFAULT 0                NOT NULL COMMENT '删除标识：0未删除 1已删除',
     KEY idx_create_time (create_time),
-    KEY idx_session_id (session_id),
-    KEY idx_user_name (user_name)
-) COMMENT '上传文件资产表' COLLATE = utf8mb4_unicode_ci;
+    KEY idx_user_biz (user_name, biz_type)
+) COMMENT '上传文件资产表（物理删除，无 del_flag / upload_status）' COLLATE = utf8mb4_unicode_ci;
 
 -- ============================================================
 -- 面试域
@@ -245,24 +215,17 @@ CREATE TABLE IF NOT EXISTS agent_usage_quota
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='用户用量配额（6F，按日聚合）';
 
 -- ============================================================
--- 必需种子：5 个智能体绑定（缺任何一条，出题/评分/追问会在首个请求时抛 B000406）
---
--- ⚠️ 值是 **agent_name（中文）**，不是 scene key（英文）：
---    代码 BusinessAgentResolver 按 `agent_name = 配置名` 查本表，
---    配置名默认值来自 application.yaml 的 agent-binding 段。
---    scene key（如 interview-question-asking）只是枚举标识，**不落库**。
---
---    general-agent-chat            → 通用智能体
---    interview-question-extraction → 面试出题官
---    interview-answer-evaluation   → 用户答案评分官
---    interview-demeanor            → 神态分析官
---    interview-question-asking     → 面试提问官
+-- 必需种子：4 个智能体绑定
+--    general-agent-chat          → 通用智能体
+--    interview-answer-evaluation → 用户答案评分官
+--    interview-demeanor          → 神态分析官（ADR-009 一期不接，占位）
+--    interview-question-asking   → 面试提问官（建会话时绑定的「面试官身份」）
+--   出题由 Python 出题官承接；追问由 LiteFlow 规则链 + 评分官返回的 follow_up_question 决定，与本表无关。
 --
 -- 幂等：uk_agent_name 唯一索引 + INSERT IGNORE，重复执行不会插重复行。
 -- ============================================================
-INSERT IGNORE INTO agent_properties (agent_name, create_time, update_time, del_flag) VALUES
-    ('通用智能体',     NOW(), NOW(), 0),
-    ('面试出题官',     NOW(), NOW(), 0),
-    ('用户答案评分官', NOW(), NOW(), 0),
-    ('神态分析官',     NOW(), NOW(), 0),
-    ('面试提问官',     NOW(), NOW(), 0);
+INSERT IGNORE INTO agent_properties (agent_name, create_time, update_time) VALUES
+    ('通用智能体',     NOW(), NOW()),
+    ('用户答案评分官', NOW(), NOW()),
+    ('神态分析官',     NOW(), NOW()),
+    ('面试提问官',     NOW(), NOW());
