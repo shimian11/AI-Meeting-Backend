@@ -4,6 +4,9 @@ import lombok.Data;
 
 import java.util.Date;
 
+/**
+ * 文件上传响应 DTO。
+ */
 @Data
 public class AgentFileUploadRespDTO {
 
