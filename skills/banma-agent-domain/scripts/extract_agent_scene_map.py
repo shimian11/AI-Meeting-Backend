@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-SCENE_FILE = ROOT / "admin" / "src" / "main" / "java" / "com" / "banma_admin" / "banma" / "banma" / "agent" / "application" / "BusinessAgentScene.java"
+SCENE_FILE = ROOT / "admin" / "src" / "main" / "java" / "com" / "banma" / "interview" / "agent" / "application" / "BusinessAgentScene.java"
 APP_YAML = ROOT / "admin" / "src" / "main" / "resources" / "application.yaml"
 OUT = Path(__file__).resolve().parents[1] / "references" / "generated-agent-scene-map.md"
 PATTERN = re.compile(r'\s*([A-Z_]+)\("([^"]+)",\s*"([^"]+)"(.*)\),?')

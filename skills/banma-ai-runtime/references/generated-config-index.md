@@ -2,25 +2,6 @@
 
 该文档从 `application.yaml` 和 `interview-followup-rule.yaml` 自动提取。改配置后请重新运行 `scripts/extract_config_index.py`。
 
-## spring.ai.openai
-
-| 键 | 值 |
-| --- | --- |
-| `spring.ai.openai.api-key` | `${SPRING_AI_OPENAI_API_KEY:sk-xxxxxxxxxxxxx}` |
-| `spring.ai.openai.base-url` | `${SPRING_AI_OPENAI_BASE_URL:https://api.openai.com}` |
-| `spring.ai.openai.chat.options.model` | `${SPRING_AI_OPENAI_MODEL:gpt-4o-mini}` |
-| `spring.ai.openai.chat.options.temperature` | `${SPRING_AI_OPENAI_TEMPERATURE:0.7}` |
-| `spring.ai.openai.embedding.options.model` | `${SPRING_AI_OPENAI_EMBEDDING_MODEL:text-embedding-3-small}` |
-
-## xunfei.lat-key
-
-| 键 | 值 |
-| --- | --- |
-| `xunfei.lat-key.api-key` | `${XUNFEI_API_KEY:e8565c438f59b301616e0498a86ad95d}` |
-| `xunfei.lat-key.api-secret` | `${XUNFEI_API_SECRET:OGZkZGQ5ZDY0Yzc4MTllZWI3ZmU2MDU4}` |
-| `xunfei.lat-key.app-id` | `${XUNFEI_APP_ID:96f3a359}` |
-| `xunfei.lat-key.rta-api-key` | `${XUNFEI_RTA_API_KEY:}` |
-
 ## banma-interview.agent-binding
 
 | 键 | 值 |
@@ -29,7 +10,6 @@
 | `banma-interview.agent-binding.interview-answer-evaluation` | `${BANMA_AGENT_INTERVIEW_ANSWER_EVALUATION:用户答案评分官}` |
 | `banma-interview.agent-binding.interview-demeanor` | `${BANMA_AGENT_INTERVIEW_DEMEANOR:神态分析官}` |
 | `banma-interview.agent-binding.interview-question-asking` | `${BANMA_AGENT_INTERVIEW_QUESTION_ASKING:面试提问官}` |
-| `banma-interview.agent-binding.interview-question-extraction` | `${BANMA_AGENT_INTERVIEW_QUESTION_EXTRACTION:面试出题官}` |
 
 ## banma-interview.flow-limit
 
