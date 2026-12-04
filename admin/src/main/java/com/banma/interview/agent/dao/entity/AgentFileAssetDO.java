@@ -6,51 +6,34 @@ import lombok.Data;
 import java.util.Date;
 
 /**
- * 文件上传记录
+ * 简历文件元数据（表 {@code agent_file_asset}）。
+ *
+ * <p>文件本体在 MinIO，本表只存「谁传的、叫什么、多大、对象键是哪把」；
+ * 删除语义为物理删除：先删 MinIO 对象再删本行，旧预签名链接立即失效。</p>
  */
 @Data
 @TableName("agent_file_asset")
 public class AgentFileAssetDO {
 
     /**
-     * 主键ID
+     * 主键ID（MySQL 自增）
      */
     private Long id;
 
     /**
-     * 会话ID
-     */
-    private String sessionId;
-
-    /**
-     * 上传用户名
+     * 上传用户名（值=邮箱），简历归属与归属校验的唯一依据
      */
     private String userName;
 
     /**
-     * 业务类型
+     * 业务类型：resume/kb/audio，简历列表按 resume 过滤
      */
     private String bizType;
 
     /**
-     * 存储平台
-     */
-    private String sourcePlatform;
-
-    /**
-     * 原始文件名
+     * 原始文件名（展示用）
      */
     private String fileName;
-
-    /**
-     * 文件扩展名
-     */
-    private String fileExt;
-
-    /**
-     * 文件MIME类型
-     */
-    private String contentType;
 
     /**
      * 文件大小（字节）
@@ -58,29 +41,14 @@ public class AgentFileAssetDO {
     private Long fileSize;
 
     /**
-     * 文件URL
-     */
-    private String fileUrl;
-
-    /**
-     * Minio对象键
+     * MinIO 对象键：现签预签名 URL 与删除对象的唯一依据
      */
     private String minioKey;
 
     /**
-     * 上传状态：1 成功，2 失败
-     */
-    private Integer uploadStatus;
-
-    /**
-     * 是否默认简历：0 否 1 是
+     * 是否默认简历：0 否 1 是（同一用户最多一份为 1，业务层保证）
      */
     private Integer isDefault;
-
-    /**
-     * 备注
-     */
-    private String remark;
 
     /**
      * 创建时间
@@ -88,13 +56,7 @@ public class AgentFileAssetDO {
     private Date createTime;
 
     /**
-     * 修改时间
+     * 修改时间（列表按它倒序）
      */
     private Date updateTime;
-
-    /**
-     * 删除标识 0：未删除 1：已删除
-     */
-    private Integer delFlag;
 }
-
