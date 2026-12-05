@@ -1,19 +1,30 @@
 package com.banma.interview.agent.service;
 
-import com.banma.interview.interview.api.io.resp.ResumeListRespDTO;
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.banma.interview.agent.api.io.resp.AgentFileUploadRespDTO;
 import com.banma.interview.agent.dao.entity.AgentFileAssetDO;
+import com.banma.interview.interview.api.io.resp.ResumeListRespDTO;
+import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+/**
+ * 简历文件资产服务：MinIO 存文件本体，MySQL 存元数据。
+ *
+ * <p>三条边界约定：上传在事务外（慢网不占数据库连接）、落库进短事务、落库失败补偿删对象；
+ * 删除先删对象再删行，旧预签名链接立即失效。</p>
+ */
 public interface AgentFileAssetService extends IService<AgentFileAssetDO> {
 
     /**
-     * 保存文件资产记录并返回文件访问地址等信息。
+     * 保存文件资产记录并返回访问地址。
+     *
+     * @param bizType  业务类型（简历传 resume，空值按 general 处理）
+     * @param username 登录用户名（= 邮箱，归属依据）
+     * @param file     上传的 PDF 文件
+     * @return 含预签名 fileUrl 的上传结果
      */
-    AgentFileUploadRespDTO uploadAndPersist(String sessionId, String bizType, String username, MultipartFile file);
+    AgentFileUploadRespDTO uploadAndPersist(String bizType, String username, MultipartFile file);
 
     /**
      * 查询某用户的简历列表（按更新时间倒序）。
@@ -32,7 +43,8 @@ public interface AgentFileAssetService extends IService<AgentFileAssetDO> {
     void setDefaultResume(Long id, String username);
 
     /**
-     * 逻辑删除简历；若删的是默认简历，顺延最新一份为默认。
+     * 物理删除简历：先删 MinIO 对象（旧链接立即失效），再删记录；
+     * 删的是默认简历时顺延最新一份为默认。
      *
      * @param id       简历 id
      * @param username 登录用户名（归属校验）
