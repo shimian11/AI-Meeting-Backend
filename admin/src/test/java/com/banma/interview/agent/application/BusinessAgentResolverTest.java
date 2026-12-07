@@ -33,20 +33,20 @@ class BusinessAgentResolverTest {
     @Test
     void shouldFallbackToBuiltinAgentAliasWhenConfiguredNameIsInvalid() {
         BusinessAgentBindingProperties properties = new BusinessAgentBindingProperties();
-        properties.setInterviewQuestionExtraction("不存在的出题官");
+        properties.setInterviewAnswerEvaluation("不存在的评分官");
 
         AgentPropertiesCache agentPropertiesLoader = mock(AgentPropertiesCache.class);
         AgentPropertiesDO agentProperties = new AgentPropertiesDO();
         agentProperties.setId(8L);
-        agentProperties.setAgentName("面试出题官");
-        when(agentPropertiesLoader.getByAgentName("不存在的出题官")).thenReturn(null);
-        when(agentPropertiesLoader.getByAgentName("面试出题官")).thenReturn(agentProperties);
+        agentProperties.setAgentName("面试答案评分官");
+        when(agentPropertiesLoader.getByAgentName("不存在的评分官")).thenReturn(null);
+        when(agentPropertiesLoader.getByAgentName("面试答案评分官")).thenReturn(agentProperties);
 
         BusinessAgentResolver resolver = new BusinessAgentResolver(properties, agentPropertiesLoader);
-        AgentPropertiesDO resolved = resolver.resolveRequired(BusinessAgentScene.INTERVIEW_QUESTION_EXTRACTION);
+        AgentPropertiesDO resolved = resolver.resolveRequired(BusinessAgentScene.INTERVIEW_ANSWER_EVALUATION);
 
         assertEquals(8L, resolved.getId());
-        assertEquals("面试出题官", resolved.getAgentName());
+        assertEquals("面试答案评分官", resolved.getAgentName());
     }
 
     @Test
