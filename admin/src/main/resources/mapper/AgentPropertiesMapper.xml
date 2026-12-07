@@ -2,17 +2,17 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 智能体注册表：只有 id / agent_name / 两个时间戳（2026-12-03 精简） -->
 <mapper namespace="com.banma.interview.agent.dao.mapper.AgentPropertiesMapper">
 
     <resultMap id="BaseResultMap" type="com.banma.interview.agent.dao.entity.AgentPropertiesDO">
-            <id property="id" column="id" />
-            <result property="agentName" column="agent_name" />
-            <result property="createTime" column="create_time" />
-            <result property="updateTime" column="update_time" />
-            <result property="delFlag" column="del_flag" />
+        <id property="id" column="id"/>
+        <result property="agentName" column="agent_name"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id,agent_name,create_time,update_time,del_flag
+        id, agent_name, create_time, update_time
     </sql>
 </mapper>
