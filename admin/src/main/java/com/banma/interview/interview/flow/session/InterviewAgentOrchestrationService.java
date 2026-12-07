@@ -2,6 +2,8 @@ package com.banma.interview.interview.flow.session;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import com.banma.interview.agent.service.AgentFileAssetService;
+import com.banma.interview.common.convention.exception.ClientException;
 import com.banma.interview.interview.api.io.req.DemeanorEvaluationReqDTO;
 import com.banma.interview.interview.api.io.req.InterviewAnswerReqDTO;
 import com.banma.interview.interview.api.io.req.InterviewQuestionReqDTO;
@@ -22,6 +24,7 @@ import com.banma.interview.interview.service.InterviewSessionService;
 import com.banma.interview.interview.service.model.InterviewFlowState;
 import com.banma.interview.interview.service.model.InterviewRuntimeLoadMode;
 import com.banma.interview.interview.service.model.InterviewTurnLog;
+import com.banma.interview.storage.infrastructure.ResumeStorageRefService;
 import io.micrometer.core.instrument.Metrics;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,6 +61,10 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
     private final BanmaAgentClient banmaAgentClient;
     /** 会话状态机（INIT->READY->IN_PROGRESS) **/
     private final InterviewSessionService  interviewSessionService;
+    /** 简历地址归一化：入库存对象键、出口现签 */
+    private final ResumeStorageRefService resumeStorageRefService;
+    /** 简历资产（按 assetId 反查对象键，并做归属/悬空校验） */
+    private final AgentFileAssetService agentFileAssetService;
 
     /** 出题意图标识：只有该意图才产生题目并需要落库 */
     private static final String INTENT_GENERATE = "GENERATE";
@@ -83,8 +90,18 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
         //(1)生成traceId
         requestParam.setTraceId(UUID.randomUUID().toString());
 
-        //(2)调用Python出题官agent
+        //(1.1) 解析简历引用：优先 assetId（稳定），否则沿用 URL 反解（兼容旧前端）
+        String resumeStorageRef = resolveResumeStorageRef(requestParam, userName);
+
+        //(2)调用Python出题官agent（resume_url 必须是可下载的现签地址）
         QuestionOfficerRespDTO response = banmaAgentClient.runQuestionOfficer(requestParam);
+
+        //(2.1) 落库前换成对象键：Python 用短期 URL，库里只留长期标识
+        if (StrUtil.isNotBlank(resumeStorageRef)) {
+            requestParam.setResumeUrl(resumeStorageRef);
+        } else {
+            requestParam.setResumeUrl(resumeStorageRefService.toStorageRef(requestParam.getResumeUrl()));
+        }
 
         //(3)出题结果落库
         persistQuestionSet(requestParam, response, userName);
@@ -104,6 +121,31 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
         }
 
         return response;
+    }
+
+    /**
+     * 解析简历引用：优先用前端传的 assetId 反查对象键，否则返回 null 交由 URL 反解兜底。
+     * 命中 assetId 时把resume_url改成现签地址，供 Python 下载；
+     * 记录不存在（已被删除/不属于本人）直接抛业务异常，避免把死链写进会话。
+     */
+    private String resolveResumeStorageRef(QuestionOfficerReqDTO request, String userName) {
+        // （1）未传 assetId：走 URL 反解兜底
+        if (StrUtil.isBlank(request.getResumeAssetId())) {
+            return null;
+        }
+        // （2）解析 id，非法值直接拒绝（前端传错比静默忽略更好排查）
+        Long assetId;
+        try {
+            assetId = Long.valueOf(request.getResumeAssetId().trim());
+        } catch (NumberFormatException ex) {
+            log.warn("简历资产 id 非法, value={}", request.getResumeAssetId());
+            throw new ClientException("简历参数非法，请重新选择简历");
+        }
+        // （3）归属 + 悬空校验，并现签一份给 Python
+        String storageRef = agentFileAssetService.requireResumeStorageRef(assetId, userName);
+        request.setResumeUrl(resumeStorageRefService.toAccessibleUrl(storageRef));
+        log.info("简历引用已按 assetId 解析, assetId={}, storageRef={}", assetId, storageRef);
+        return storageRef;
     }
 
     /**
