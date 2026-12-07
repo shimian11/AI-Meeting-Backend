@@ -28,6 +28,12 @@ public class QuestionOfficerReqDTO {
     @JsonProperty("resume_url")
     private String resumeUrl;
 
+    /**
+     * 简历资产 id（前端传，Java 用它查对象键；WRITE_ONLY 保证不会发给 Python）
+     */
+    @JsonProperty(value = "resume_asset_id", access = JsonProperty.Access.WRITE_ONLY)
+    private String resumeAssetId;
+
     /** 前端声明的方向；null 表示交由 Python 走四级语义归一 */
     @JsonProperty("direction_default")
     private String directionDefault;
