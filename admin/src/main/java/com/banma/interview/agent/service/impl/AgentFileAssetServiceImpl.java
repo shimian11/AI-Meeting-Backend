@@ -10,6 +10,7 @@ import com.banma.interview.common.enums.FileErrorCodeEnum;
 import com.banma.interview.interview.api.io.resp.ResumeListRespDTO;
 import com.banma.interview.storage.infrastructure.MinioProperties;
 import com.banma.interview.storage.infrastructure.MinioStorageService;
+import com.banma.interview.storage.infrastructure.ResumeStorageRefService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,6 +56,8 @@ public class AgentFileAssetServiceImpl extends ServiceImpl<AgentFileAssetMapper,
     private final MinioProperties minioProperties;
     /** 短事务落库（独立 Bean，避免自调用导致事务失效） */
     private final AgentFileAssetPersistService persistService;
+    /** 简历地址归一化：对象键 ↔ minio:// 地址（K35） */
+    private final ResumeStorageRefService resumeStorageRefService;
 
     /**
      * 保存文件资产记录并返回访问地址。
@@ -157,6 +160,24 @@ public class AgentFileAssetServiceImpl extends ServiceImpl<AgentFileAssetMapper,
         target.setUpdateTime(new Date());
         updateById(target);
         log.info("默认简历已切换, id={}, username={}", id, username);
+    }
+
+    /**
+     * 取某份简历的「入库地址」（{@code minio://{bucket}/{key}}），并校验归属。
+     *
+     * <p>悬空引用在这里收口：记录已被删除或不属于当前用户时直接报错，
+     * 避免把空值或死链写进面试会话。</p>
+     */
+    @Override
+    public String requireResumeStorageRef(Long id, String username) {
+        // （1）归属校验（不存在即抛「简历不存在或无权访问」）
+        AgentFileAssetDO resume = requireOwnedResume(id, username);
+        // （2）对象键缺失属于脏数据，明确报错而不是写空
+        if (StrUtil.isBlank(resume.getMinioKey())) {
+            log.error("简历记录缺少对象键, id={}, username={}", id, username);
+            throw new ClientException("简历文件缺失，请重新上传", FileErrorCodeEnum.FILE_NOT_FOUND);
+        }
+        return resumeStorageRefService.buildResumeStorageRef(resume.getMinioKey());
     }
 
     /**
