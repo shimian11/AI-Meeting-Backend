@@ -7,6 +7,7 @@ import com.banma.interview.interview.dao.entity.InterviewQuestion;
 import com.banma.interview.interview.dao.entity.InterviewSession;
 import com.banma.interview.interview.service.InterviewQuestionService;
 import com.banma.interview.interview.service.InterviewSessionService;
+import com.banma.interview.storage.infrastructure.ResumeStorageRefService;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import okhttp3.HttpUrl;
@@ -34,6 +35,8 @@ public class InterviewResumePreviewService {
     private final InterviewQuestionService interviewQuestionService;
     /** 面试会话持久化服务（Mongo） */
     private final InterviewSessionService interviewSessionService;
+    /** 简历地址归一化：库内是对象键，读取时现签 */
+    private final ResumeStorageRefService resumeStorageRefService;
 
     /**
      * 加载简历预览：定位简历地址后下载文件，并推导文件名与 Content-Type。
@@ -52,7 +55,10 @@ public class InterviewResumePreviewService {
             throw new ClientException("Resume preview source is missing");
         }
 
-        // （2）发起 GET 下载并校验响应状态与内容
+        // （2）库内可能是 minio:// 对象键（新数据）或 http 预签名地址（历史数据），统一转成可访问 URL
+        resumeFileUrl = resumeStorageRefService.toAccessibleUrl(resumeFileUrl);
+
+        // （3）发起 GET 下载并校验响应状态与内容
         Request request = new Request.Builder()
                 .url(resumeFileUrl.trim())
                 .get()
