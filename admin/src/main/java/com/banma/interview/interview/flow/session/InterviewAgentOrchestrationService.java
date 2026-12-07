@@ -285,7 +285,7 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
                 null,
                 request.getResumeUrl(),
                 response.getQuestions(),
-                response.getQuestions(),
+                response.getResumeSuggest(),
                 response.getResumeScore(),
                 response.getResumeType(),
                 resumeContext);
