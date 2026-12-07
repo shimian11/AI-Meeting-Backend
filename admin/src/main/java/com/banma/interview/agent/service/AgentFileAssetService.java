@@ -43,6 +43,18 @@ public interface AgentFileAssetService extends IService<AgentFileAssetDO> {
     void setDefaultResume(Long id, String username);
 
     /**
+     * 取某份简历的「入库地址」（{@code minio://{bucket}/{key}}），并校验归属。
+     *
+     * <p>调用方（出题官）用它把简历引用落库；记录不存在说明简历已被删除或不属于当前用户，
+     * 直接抛业务异常——这就是悬空引用的处理点。</p>
+     *
+     * @param id       简历 id
+     * @param username 登录用户名（归属校验）
+     * @return {@code minio://{bucket}/{key}}
+     */
+    String requireResumeStorageRef(Long id, String username);
+
+    /**
      * 物理删除简历：先删 MinIO 对象（旧链接立即失效），再删记录；
      * 删的是默认简历时顺延最新一份为默认。
      *
