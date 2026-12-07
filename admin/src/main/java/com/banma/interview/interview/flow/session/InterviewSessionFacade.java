@@ -29,6 +29,7 @@ import com.banma.interview.interview.service.InterviewRecordService;
 import com.banma.interview.interview.service.InterviewSessionService;
 import com.banma.interview.interview.service.model.InterviewRuntimeLoadMode;
 import com.banma.interview.interview.service.model.InterviewSessionStatus;
+import com.banma.interview.storage.infrastructure.ResumeStorageRefService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -61,6 +62,8 @@ public class InterviewSessionFacade {
     private final InterviewSessionRuntimeSnapshotService runtimeSnapshotService;
     /** 运行态热冷快照重水化 */
     private final InterviewSessionRuntimeRehydrateService runtimeRehydrateService;
+    /** 简历地址归一化：库内是对象键，出口现签（K35） */
+    private final ResumeStorageRefService resumeStorageRefService;
 
     /**
      * 创建面试会话，直接委托会话服务完成初始化。
@@ -136,7 +139,7 @@ public class InterviewSessionFacade {
             interviewSessionService.markReady(
                     sessionId,
                     userId,
-                    response.getResumeFileUrl(),
+                    resumeStorageRefService.toStorageRef(response.getResumeFileUrl()),
                     response.getInterviewType()
             );
             runtimeSnapshotService.refreshAfterQuestionExtraction(sessionId);
@@ -240,6 +243,8 @@ public class InterviewSessionFacade {
         if (StrUtil.isBlank(response.getInterviewType()) && question != null) {
             response.setInterviewType(question.getInterviewType());
         }
+        // （4）出口统一现签：库里存的是 minio:// 对象键，历史数据里的 http 地址原样返回
+        response.setResumeFileUrl(resumeStorageRefService.toAccessibleUrl(response.getResumeFileUrl()));
         return response;
     }
 

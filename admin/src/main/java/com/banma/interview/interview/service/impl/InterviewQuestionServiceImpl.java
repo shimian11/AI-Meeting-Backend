@@ -12,6 +12,7 @@ import com.banma.interview.interview.dao.entity.InterviewQuestion;
 import com.banma.interview.interview.dao.repository.InterviewQuestionRepository;
 import com.banma.interview.interview.service.InterviewQuestionService;
 import com.banma.interview.interview.shared.InterviewJsonValueNormalizer;
+import com.banma.interview.storage.infrastructure.ResumeStorageRefService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -37,6 +38,8 @@ public class InterviewQuestionServiceImpl implements InterviewQuestionService {
 
     /** 面试题目仓储 */
     private final InterviewQuestionRepository interviewQuestionRepository;
+    /** 简历地址归一化：入库存对象键、出口现签（K35） */
+    private final ResumeStorageRefService resumeStorageRefService;
 
     /**
      * 保存面试题：按会话复用已有记录，并补齐创建时间、更新时间与删除标记。
@@ -534,7 +537,8 @@ public class InterviewQuestionServiceImpl implements InterviewQuestionService {
                 question.setAgentId(reqDTO.getAgentId());
             }
             if (StrUtil.isNotBlank(reqDTO.getResumeFileUrl())) {
-                question.setResumeFileUrl(reqDTO.getResumeFileUrl());
+                // 入库存对象键（minio://{bucket}/{key}），避免预签名 URL 过期后变死链
+                question.setResumeFileUrl(resumeStorageRefService.toStorageRef(reqDTO.getResumeFileUrl()));
             }
         }
         // （3）记录响应耗时、token 消耗与原始响应
