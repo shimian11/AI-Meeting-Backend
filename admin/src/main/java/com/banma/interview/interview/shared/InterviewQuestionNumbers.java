@@ -50,6 +50,31 @@ public final class InterviewQuestionNumbers {
     }
 
     /**
+     * 按运行时状态判定是否为追问：状态优先，状态缺失时退回题号解析。
+     *
+     * @param followUpCount 当前题的追问序号（0 表示主问题）
+     * @param questionNumber 当前题号
+     * @return true 表示当前题是追问
+     */
+    public static boolean isFollowUpByState(Integer followUpCount, String questionNumber) {
+        if (followUpCount == null) {
+            return isFollowUp(questionNumber);
+        }
+        return followUpCount > 0;
+    }
+
+    /**
+     * 判定状态信号与题号信号是否冲突（两个信号都存在且结论不同）。
+     *
+     * @param followUpCount 当前题的追问序号
+     * @param questionNumber 当前题号
+     * @return true 表示两个信号不一致，调用方应记录告警
+     */
+    public static boolean isSignalConflict(Integer followUpCount, String questionNumber) {
+        return followUpCount != null && (followUpCount > 0) != isFollowUp(questionNumber);
+    }
+
+    /**
      * 取主问题号文本：追问取「-F」之前的部分，主问题原样返回。
      *
      * @return 主问题号文本，空值返回 null
