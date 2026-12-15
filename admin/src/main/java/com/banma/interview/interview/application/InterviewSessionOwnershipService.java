@@ -36,9 +36,9 @@ public class InterviewSessionOwnershipService {
         // （2）查询未删除的面试会话
         InterviewSession session = interviewSessionRepository.findBySessionIdAndDelFlag(sessionId, 0)
                 .orElseThrow(() -> new ClientException(InterviewErrorCodeEnum.INTERVIEW_SESSION_NOT_FOUND));
-        // （3）校验会话是否属于当前用户
+        // （3）校验会话是否属于当前用户；不属于时对外与「不存在」同口径
         if (!userId.equals(session.getUserId())) {
-            throw new ClientException(InterviewErrorCodeEnum.INTERVIEW_SESSION_ACCESS_DENIED);
+            throw new ClientException(InterviewErrorCodeEnum.INTERVIEW_SESSION_NOT_FOUND);
         }
         return session;
     }
