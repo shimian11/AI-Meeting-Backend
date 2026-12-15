@@ -3,6 +3,7 @@ package com.banma.interview.interview.application.flow;
 import cn.hutool.core.util.StrUtil;
 import com.banma.interview.interview.service.InterviewQuestionCacheService;
 import com.banma.interview.interview.service.model.InterviewFlowState;
+import com.banma.interview.interview.service.model.InterviewFlowStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
