@@ -1,6 +1,7 @@
 package com.banma.interview.interview.flow.answer;
 
 import cn.hutool.core.util.StrUtil;
+import com.banma.interview.interview.shared.InterviewQuestionNumbers;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,8 +17,10 @@ import org.springframework.stereotype.Service;
 public class InterviewFollowUpService {
 
     /**
-     * 生成追问问题：检查追问次数上限后优先调用工作流，失败时回退到评分器建议问题。
+     * 生成追问问题：检查追问次数上限后，用评分官给出的追问建议作为题干。
      *
+     * @param maxFollowUp 追问上限，由规则决策给出（正数）；本服务不再自设默认值，
+     *                    否则改 yaml 的 default-max-follow-up 不会生效（K26）
      * @return 追问结果；超过上限或无可用的追问内容时返回空结果
      */
     public FollowUpQuestionResult generateFollowUpQuestion(
@@ -28,18 +31,17 @@ public class InterviewFollowUpService {
             String answerContent,
             String fallbackFollowUpQuestion,
             Integer currentFollowUpCount,
-            Integer maxFollowUp) {
+            int maxFollowUp) {
 
-        // （1）先做追问次数与输入兜底，超过上限直接停止追问。
+        // （1）先做追问次数兜底，超过上限直接停止追问。
         int safeCurrentFollowUpCount = Math.max(0, currentFollowUpCount == null ? 0 : currentFollowUpCount);
-        int safeMaxFollowUp = maxFollowUp == null || maxFollowUp <= 0 ? 2 : maxFollowUp;
         String sanitizedFallbackQuestion = sanitizeFollowUpQuestion(fallbackFollowUpQuestion);
-        if (safeCurrentFollowUpCount >= safeMaxFollowUp) {
+        if (safeCurrentFollowUpCount >= maxFollowUp) {
             return FollowUpQuestionResult.empty();
         }
 
         // （2）计算主问题编号与本次追问题号。
-        String mainQuestionNumber = resolveMainQuestionNumber(currentQuestionNumber);
+        String mainQuestionNumber = InterviewQuestionNumbers.mainQuestionNumber(currentQuestionNumber);
         String questionNumber = buildFollowUpQuestionNumber(mainQuestionNumber, safeCurrentFollowUpCount + 1);
         if (StrUtil.isBlank(questionNumber)) {
             return FollowUpQuestionResult.empty();
@@ -74,22 +76,7 @@ public class InterviewFollowUpService {
             normalized = normalized + "?";
         }
         // （3）统一截断长度，避免追问过长
-        return clip(normalized, 100);
-    }
-
-    /**
-     * 从追问题号中取回主问题号，如 2-F1 取 2。
-     */
-    private String resolveMainQuestionNumber(String questionNumber) {
-        if (StrUtil.isBlank(questionNumber)) {
-            return null;
-        }
-        String normalized = questionNumber.trim();
-        int separatorIndex = normalized.indexOf("-F");
-        if (separatorIndex > 0) {
-            return normalized.substring(0, separatorIndex);
-        }
-        return normalized;
+        return StrUtil.subPre(normalized, 100);
     }
 
     /**
@@ -100,16 +87,6 @@ public class InterviewFollowUpService {
             return null;
         }
         return mainQuestionNumber + "-F" + followUpCount;
-    }
-
-    /**
-     * 按最大长度截断文本，未超长时原样返回。
-     */
-    private String clip(String value, int maxLength) {
-        if (value == null || value.length() <= maxLength) {
-            return value;
-        }
-        return value.substring(0, maxLength);
     }
 
     /**
