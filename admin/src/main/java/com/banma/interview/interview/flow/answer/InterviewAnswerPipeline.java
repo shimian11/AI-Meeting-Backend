@@ -21,6 +21,7 @@ import com.banma.interview.interview.service.InterviewQuestionCacheService;
 import com.banma.interview.interview.service.model.InterviewFlowState;
 import com.banma.interview.interview.service.model.InterviewRuntimeLoadMode;
 import com.banma.interview.interview.service.model.InterviewTurnLog;
+import com.banma.interview.interview.shared.InterviewQuestionNumbers;
 import io.micrometer.core.instrument.Metrics;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -295,9 +296,8 @@ public class InterviewAnswerPipeline {
             return false;
         }
 
-        ctx.currentIsFollowUp = isFollowUpQuestion(ctx.currentQuestionNumber);
+        ctx.currentIsFollowUp = resolveCurrentIsFollowUp(ctx.flowState, ctx.currentQuestionNumber);
         ctx.currentFollowUpCount = resolveFollowUpCount(ctx.flowState, ctx.currentQuestionNumber);
-        ctx.maxFollowUp = resolveMaxFollowUp(ctx.flowState);
         ctx.response.withCurrentQuestion(ctx.currentQuestionNumber, ctx.currentQuestion);
         // （5）请求题号与当前题号不一致时按过期题拒绝
         if (!isRequestedQuestionCurrent(ctx.requestParam.getQuestionNumber(), ctx.currentQuestionNumber)) {
@@ -336,9 +336,8 @@ public class InterviewAnswerPipeline {
         ctx.flowState = lockedFlow;
         ctx.currentQuestionNumber = lockedQuestionNumber;
         ctx.currentQuestion = lockedQuestionContent;
-        ctx.currentIsFollowUp = isFollowUpQuestion(lockedQuestionNumber);
+        ctx.currentIsFollowUp = resolveCurrentIsFollowUp(lockedFlow, lockedQuestionNumber);
         ctx.currentFollowUpCount = resolveFollowUpCount(lockedFlow, lockedQuestionNumber);
-        ctx.maxFollowUp = resolveMaxFollowUp(lockedFlow);
         return true;
     }
 
@@ -409,9 +408,10 @@ public class InterviewAnswerPipeline {
         // （1）先拍快照：后续若计分提交失败，用于补偿回滚 flow，避免“题号推进成功但分数未入账”。
         InterviewFlowState flowSnapshotBeforeAdvance = snapshotFlowState(interviewFlowStateMachine.current(ctx.sessionId));
         InterviewFollowUpRuleDecision ruleDecision = decideFollowUp(ctx);
+        // 追问上限以规则决策为准（K26）：决策缺失才退回配置默认值，不再各自硬编码
         int resolvedMaxFollowUp = ruleDecision != null && ruleDecision.getResolvedMaxFollowUp() > 0
                 ? ruleDecision.getResolvedMaxFollowUp()
-                : ctx.maxFollowUp;
+                : interviewFollowUpRuleService.defaultMaxFollowUp();
         boolean needFollowUp = ruleDecision != null
                 ? ruleDecision.isNeedFollowUp()
                 : Boolean.TRUE.equals(ctx.followUpNeeded);
@@ -552,32 +552,29 @@ public class InterviewAnswerPipeline {
         snapshot.setCurrentQuestionNumber(state.getCurrentQuestionNumber());
         snapshot.setTotalQuestions(state.getTotalQuestions());
         snapshot.setFollowUpCount(state.getFollowUpCount());
-        snapshot.setMaxFollowUp(state.getMaxFollowUp());
         snapshot.setVersion(state.getVersion());
         return snapshot;
     }
 
     /**
      * 组装追问规则上下文并执行规则决策，结果写入流水线上下文。
+     *
+     * <p>只放规则节点真正读取的输入：requestId / interviewType / 当前题是否追问
+     * 三个字段没有任何节点使用，传进来只会误导维护者（K27）。</p>
      */
     private InterviewFollowUpRuleDecision decideFollowUp(InterviewAnswerPipelineContext ctx) {
         // （1）汇总会话、当前题与本次评分信息作为规则输入
         InterviewFollowUpRuleContext ruleContext = new InterviewFollowUpRuleContext();
         ruleContext.setSessionId(ctx.sessionId);
-        ruleContext.setRequestId(ctx.requestId);
         ruleContext.setQuestionNumber(ctx.currentQuestionNumber);
-        ruleContext.setInterviewType(interviewQuestionCacheService.getSessionInterviewDirection(ctx.sessionId));
-        ruleContext.setFollowUpQuestion(Boolean.TRUE.equals(ctx.currentIsFollowUp));
         ruleContext.setFollowUpCount(ctx.currentFollowUpCount == null ? 0 : Math.max(ctx.currentFollowUpCount, 0));
-        ruleContext.setMaxFollowUp(ctx.maxFollowUp == null ? 2 : Math.max(ctx.maxFollowUp, 1));
         ruleContext.setScore(ctx.score);
         ruleContext.setFollowUpNeededFromAi(Boolean.TRUE.equals(ctx.followUpNeeded));
         ruleContext.setMissingPoints(ctx.missingPoints);
         ruleContext.setFollowUpQuestionHint(ctx.followUpQuestion);
         ruleContext.setInterviewCompleted(Boolean.TRUE.equals(ctx.response.getFinished()));
-        // （2）执行规则决策并缓存结果
-        ctx.followUpRuleDecision = interviewFollowUpRuleService.decide(ruleContext);
-        return ctx.followUpRuleDecision;
+        // （2）执行规则决策并返回结果
+        return interviewFollowUpRuleService.decide(ruleContext);
     }
 
     /**
@@ -591,7 +588,7 @@ public class InterviewAnswerPipeline {
                     .requestId(ctx.requestId)
                     .questionNumber(ctx.currentQuestionNumber)
                     .questionContent(ctx.currentQuestion)
-                    .answerContent(truncateForLog(ctx.requestParam.getAnswerContent(), 1000))
+                    .answerContent(StrUtil.subPre(ctx.requestParam.getAnswerContent(), 1000))
                     .score(ctx.score)
                     .totalScore(ctx.totalScore)
                     .feedback(ctx.response.getFeedback())
@@ -644,7 +641,7 @@ public class InterviewAnswerPipeline {
         }
         // （2）主问题缓存缺失时回补数据库并重读
         String questionContent = interviewQuestionCacheService.getQuestionByNumber(sessionId, questionNumber);
-        if (StrUtil.isBlank(questionContent) && !isFollowUpQuestion(questionNumber)) {
+        if (StrUtil.isBlank(questionContent) && !InterviewQuestionNumbers.isFollowUp(questionNumber)) {
             interviewQuestionCacheService.loadInterviewQuestionsFromDatabase(sessionId);
             questionContent = interviewQuestionCacheService.getQuestionByNumber(sessionId, questionNumber);
         }
@@ -652,22 +649,19 @@ public class InterviewAnswerPipeline {
     }
 
     /**
-     * 判断题号是否为追问题（形如 1-F2）。
-     */
-    private boolean isFollowUpQuestion(String questionNumber) {
-        return StrUtil.isNotBlank(questionNumber) && questionNumber.trim().matches("\\d+-F\\d+");
-    }
-
-    /**
      * 解析当前追问题对应的追问次数，题号解析失败时回退 flow 中记录的次数。
      */
     private Integer resolveFollowUpCount(InterviewFlowState flowState, String questionNumber) {
-        if (!isFollowUpQuestion(questionNumber)) {
-            return 0;
-        }
-        int parsedFollowUpCount = extractFollowUpCount(questionNumber);
+        // （1）题号可解析时以题号为准
+        int parsedFollowUpCount = InterviewQuestionNumbers.followUpCount(questionNumber);
         if (parsedFollowUpCount > 0) {
             return parsedFollowUpCount;
+        }
+        // （2）非追问题号直接返回 0；题号解析不出次数但状态记为追问时，以状态为准
+        if (!InterviewQuestionNumbers.isFollowUp(questionNumber)) {
+            return flowState != null && flowState.getFollowUpCount() != null && flowState.getFollowUpCount() > 0
+                    ? flowState.getFollowUpCount()
+                    : 0;
         }
         if (flowState != null && flowState.getFollowUpCount() != null) {
             return Math.max(flowState.getFollowUpCount(), 0);
@@ -676,31 +670,18 @@ public class InterviewAnswerPipeline {
     }
 
     /**
-     * 解析最大追问次数，未配置或非法时默认 2 次。
+     * 判定当前题是否为追问：状态优先（flow.followUpCount），状态缺失时退回题号解析。
+     *
+     * <p>题号只是展示/排序键，格式异常（迁移数据、手工改库、旧版本写入）会让纯格式判定静默出错；
+     * 两个信号冲突时按状态为准并告警，便于定位脏数据。</p>
      */
-    private int resolveMaxFollowUp(InterviewFlowState flowState) {
-        if (flowState == null || flowState.getMaxFollowUp() == null || flowState.getMaxFollowUp() <= 0) {
-            return 2;
+    private boolean resolveCurrentIsFollowUp(InterviewFlowState flowState, String questionNumber) {
+        Integer followUpCount = flowState == null ? null : flowState.getFollowUpCount();
+        if (InterviewQuestionNumbers.isSignalConflict(followUpCount, questionNumber)) {
+            log.warn("追问判定信号不一致，按状态为准, questionNumber={}, followUpCount={}, byNumber={}",
+                    questionNumber, followUpCount, InterviewQuestionNumbers.isFollowUp(questionNumber));
         }
-        return flowState.getMaxFollowUp();
-    }
-
-    /**
-     * 从 -F 后缀中解析追问次数，格式非法时返回 0。
-     */
-    private int extractFollowUpCount(String questionNumber) {
-        if (!isFollowUpQuestion(questionNumber)) {
-            return 0;
-        }
-        int separatorIndex = questionNumber.indexOf("-F");
-        if (separatorIndex < 0 || separatorIndex + 2 >= questionNumber.length()) {
-            return 0;
-        }
-        try {
-            return Math.max(Integer.parseInt(questionNumber.substring(separatorIndex + 2).trim()), 0);
-        } catch (Exception ex) {
-            return 0;
-        }
+        return InterviewQuestionNumbers.isFollowUpByState(followUpCount, questionNumber);
     }
 
     /**
@@ -722,16 +703,6 @@ public class InterviewAnswerPipeline {
     }
 
     /**
-     * 按最大长度截断日志文本，避免日志过长。
-     */
-    private String truncateForLog(String value, int maxLength) {
-        if (value == null || value.length() <= maxLength) {
-            return value;
-        }
-        return value.substring(0, maxLength);
-    }
-
-    /**
      * 记录答题流水线失败指标，按失败原因维度打点。
      */
     private void recordAnswerPipelineFailure(String reason) {
@@ -743,35 +714,9 @@ public class InterviewAnswerPipeline {
      * 比较请求题号与当前题号是否等价（归一化后比较）。
      */
     private boolean isRequestedQuestionCurrent(String requestedQuestion, String currentQuestion) {
-        String normalizedRequested = normalizeQuestionNumber(requestedQuestion);
-        String normalizedCurrent = normalizeQuestionNumber(currentQuestion);
+        String normalizedRequested = InterviewQuestionNumbers.normalize(requestedQuestion);
+        String normalizedCurrent = InterviewQuestionNumbers.normalize(currentQuestion);
         return Objects.equals(normalizedRequested, normalizedCurrent);
-    }
-
-    /**
-     * 归一化题号：去空格、转大写，并消除数字前导零。
-     */
-    private String normalizeQuestionNumber(String questionNumber) {
-        if (StrUtil.isBlank(questionNumber)) {
-            return null;
-        }
-        String normalized = questionNumber.trim().toUpperCase();
-        if (normalized.matches("\\d+")) {
-            try {
-                return String.valueOf(Integer.parseInt(normalized));
-            } catch (Exception ex) {
-                return normalized;
-            }
-        }
-        if (normalized.matches("\\d+-F\\d+")) {
-            String[] parts = normalized.split("-F");
-            try {
-                return Integer.parseInt(parts[0]) + "-F" + Integer.parseInt(parts[1]);
-            } catch (Exception ex) {
-                return normalized;
-            }
-        }
-        return normalized;
     }
 
     /**
@@ -787,13 +732,11 @@ public class InterviewAnswerPipeline {
         private String currentQuestion;                                         // 当前问题内容
         private Boolean currentIsFollowUp;                                       // 当前问题是否为追问问题
         private Integer currentFollowUpCount;                                  // 当前主问题的追问次数
-        private Integer maxFollowUp;                                             // 最大追问次数
         private Integer score;                                                   // 本次得分
         private Integer totalScore;                                              // 累计总分
         private Boolean followUpNeeded;                                          // 是否需要追问
         private String followUpQuestion;                                         // 追问问题内容
         private List<String> missingPoints;                                      // 缺失点列表
-        private InterviewFollowUpRuleDecision followUpRuleDecision;             // 追问规则决策
         private InterviewTurnLog turnLog;                                        // 轮次日志
         private boolean idempotencyStarted;                                     // 是否已开始幂等性处理
         private boolean idempotencyMarkedSucceeded;                             // 是否已标记为幂等性成功
