@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.banma.interview.interview.config.InterviewRuleEngineConfiguration;
 import com.yomahub.liteflow.core.FlowExecutor;
 import com.yomahub.liteflow.flow.LiteflowResponse;
+import io.micrometer.core.instrument.Metrics;
 import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,8 +32,9 @@ public class InterviewFollowUpRuleService {
     public InterviewFollowUpRuleDecision decide(InterviewFollowUpRuleContext context) {
         // （1）上下文缺失时直接返回无需追问的兜底决策
         if (context == null) {
+            Metrics.counter("followup_rule_fallback_total", "reason", "RULE_CONTEXT_MISSING").increment();
             return InterviewFollowUpRuleDecision.noFollowUp(
-                    Math.max(resolveDefaultMaxFollowUp(), 1),
+                    Math.max(defaultMaxFollowUp(), 1),
                     "RULE_CONTEXT_MISSING",
                     "rule context is missing",
                     resolveDefaultChainId(),
@@ -45,6 +47,7 @@ public class InterviewFollowUpRuleService {
         hydrateContext(context);
         // （3）规则引擎未启用时走兜底策略
         if (!Boolean.TRUE.equals(ruleConfiguration.getEnable())) {
+            Metrics.counter("followup_rule_fallback_total", "reason", "RULE_ENGINE_DISABLED").increment();
             return fallbackDecision(context, "RULE_ENGINE_DISABLED", "rule engine disabled");
         }
 
@@ -68,6 +71,7 @@ public class InterviewFollowUpRuleService {
                         context.getQuestionNumber(),
                         ex
                 );
+                Metrics.counter("followup_rule_fallback_total", "reason", "RULE_ENGINE_FALLBACK").increment();
                 return fallbackDecision(context, "RULE_ENGINE_FALLBACK", "fallback to legacy follow-up policy");
             }
             throw new IllegalStateException("LiteFlow follow-up decision failed", ex);
@@ -83,13 +87,16 @@ public class InterviewFollowUpRuleService {
 
     /**
      * 用规则配置补全上下文：链路 id、规则版本、追问上限、低分阈值与初始决策。
+     *
+     * <p>追问上限**只认配置**（yaml `default-max-follow-up`）：会话不再保存一份上限，
+     * 避免「配置值 / 会话值」两个真相源，也让改配置对所有会话立即生效。</p>
      */
     private void hydrateContext(InterviewFollowUpRuleContext context) {
         // （1）写入链路 id 与规则版本
         context.setChainId(resolveDefaultChainId());
         context.setRuleVersion(ruleConfiguration.getRuleVersion());
         // （2）解析追问上限与低分阈值
-        context.setResolvedMaxFollowUp(resolveMaxFollowUp(context.getMaxFollowUp()));
+        context.setResolvedMaxFollowUp(defaultMaxFollowUp());
         context.setLowScoreThreshold(resolveLowScoreThreshold());
         // （3）初始化决策对象与终止标记
         context.setDecision(new InterviewFollowUpRuleDecision());
@@ -108,8 +115,8 @@ public class InterviewFollowUpRuleService {
             InterviewFollowUpRuleContext context,
             String fallbackReasonCode,
             String fallbackReasonText) {
-        // （1）计算解析后的追问上限，并判断是否仍可追问
-        int resolvedMax = resolveMaxFollowUp(context.getMaxFollowUp());
+        // （1）计算生效上限，并判断是否仍可追问
+        int resolvedMax = defaultMaxFollowUp();
         boolean underLimit = context.getFollowUpCount() < resolvedMax;
         boolean needFollowUp = context.isFollowUpNeededFromAi() && underLimit;
         // （2）根据是否追问选择原因码与原因描述
@@ -142,21 +149,14 @@ public class InterviewFollowUpRuleService {
     }
 
     /**
-     * 解析追问上限：优先使用入参，否则取配置默认值。
+     * 追问上限的唯一取数入口：配置值优先，配置缺失或非法时取内置默认值。
+     *
+     * <p>流水线与追问服务都调它；会话不再单独保存上限，因此这里返回的就是生效值。</p>
+     *
+     * @return 正整数追问上限
      */
-    private int resolveMaxFollowUp(int fallbackMaxFollowUp) {
-        if (fallbackMaxFollowUp > 0) {
-            return fallbackMaxFollowUp;
-        }
-        return resolveDefaultMaxFollowUp();
-    }
-
-    /**
-     * 解析配置中的默认追问上限，未配置或非法时取 2。
-     */
-    private int resolveDefaultMaxFollowUp() {
-        Integer configured = ruleConfiguration.getDefaultMaxFollowUp();
-        return configured != null && configured > 0 ? configured : 2;
+    public int defaultMaxFollowUp() {
+        return ruleConfiguration.resolveDefaultMaxFollowUp();
     }
 
     /**
