@@ -24,6 +24,7 @@ import com.banma.interview.interview.service.InterviewSessionService;
 import com.banma.interview.interview.service.model.InterviewFlowState;
 import com.banma.interview.interview.service.model.InterviewRuntimeLoadMode;
 import com.banma.interview.interview.service.model.InterviewTurnLog;
+import com.banma.interview.interview.shared.InterviewQuestionNumbers;
 import com.banma.interview.storage.infrastructure.ResumeStorageRefService;
 import io.micrometer.core.instrument.Metrics;
 import lombok.RequiredArgsConstructor;
@@ -331,7 +332,7 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
         response.withNextQuestion(
                 questionNumber,
                 questionContent,
-                isFollowUpQuestion(questionNumber),
+                InterviewQuestionNumbers.isFollowUp(questionNumber),
                 resolveFollowUpCount(flowState, questionNumber)
         );
         response.setTotalScore(interviewQuestionCacheService.getSessionTotalScore(sessionId));
@@ -354,7 +355,7 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
      */
     private String resolveQuestionByNumber(String sessionId, String questionNumber, Map<String, String> questions) {
         // （1）题号归一化失败直接返回
-        String normalizedQuestionNumber = normalizeQuestionNumber(questionNumber);
+        String normalizedQuestionNumber = InterviewQuestionNumbers.normalize(questionNumber);
         if (StrUtil.isBlank(normalizedQuestionNumber)) {
             return null;
         }
@@ -393,7 +394,7 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
         }
 
         // （3）优先按下一题号定位题干
-        String nextQuestionNumber = normalizeQuestionNumber(latestTurn.getNextQuestionNumber());
+        String nextQuestionNumber = InterviewQuestionNumbers.normalize(latestTurn.getNextQuestionNumber());
         String nextQuestionContent = resolveQuestionByNumber(sessionId, nextQuestionNumber, questions);
         if (StrUtil.isNotBlank(nextQuestionNumber) && StrUtil.isNotBlank(nextQuestionContent)) {
             return CurrentQuestionState.of(nextQuestionNumber, nextQuestionContent);
@@ -412,7 +413,7 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
         }
 
         // （5）兜底按已答主问题号顺延一题
-        Integer answeredQuestionNo = extractMainQuestionNo(normalizeQuestionNumber(latestTurn.getQuestionNumber()));
+        Integer answeredQuestionNo = InterviewQuestionNumbers.mainQuestionNo(latestTurn.getQuestionNumber());
         if (answeredQuestionNo != null) {
             int candidateQuestionNo = answeredQuestionNo + 1;
             if (questions != null && !questions.isEmpty() && candidateQuestionNo <= questions.size()) {
@@ -448,7 +449,7 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
 
             // （2）先初始化 flow，再把主问题游标推进到目标主问题。
             interviewQuestionCacheService.initInterviewFlow(sessionId, totalQuestions);
-            Integer mainQuestionNo = extractMainQuestionNo(questionNumber);
+            Integer mainQuestionNo = InterviewQuestionNumbers.mainQuestionNo(questionNumber);
             if (mainQuestionNo == null || mainQuestionNo <= 0) {
                 return interviewQuestionCacheService.getInterviewFlow(sessionId);
             }
@@ -462,8 +463,8 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
             }
 
             // （3）如果目标是追问题，再补齐 followUp 次数，保证题号与 flow 状态一致。
-            if (isFollowUpQuestion(questionNumber)) {
-                int followUpCount = extractFollowUpCount(questionNumber);
+            if (InterviewQuestionNumbers.isFollowUp(questionNumber)) {
+                int followUpCount = InterviewQuestionNumbers.followUpCount(questionNumber);
                 for (int index = 0; index < followUpCount; index++) {
                     interviewFlowStateMachine.startFollowUpQuestion(sessionId, questionNumber);
                 }
@@ -502,108 +503,29 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
                 continue;
             }
             if (target.equals(entry.getValue().trim())) {
-                return normalizeQuestionNumber(entry.getKey());
+                return InterviewQuestionNumbers.normalize(entry.getKey());
             }
         }
         return null;
     }
 
     /**
-     * 解析正整数，非法或非正数返回 null。
-     */
-    private Integer parsePositiveInt(String value) {
-        if (StrUtil.isBlank(value)) {
-            return null;
-        }
-        try {
-            int parsed = Integer.parseInt(value);
-            return parsed > 0 ? parsed : null;
-        } catch (Exception ex) {
-            return null;
-        }
-    }
-
-    /**
-     * 从题号中解析主问题序号，追问题号取主问题部分。
-     */
-    private Integer extractMainQuestionNo(String questionNumber) {
-        String mainQuestionNumber = resolveMainQuestionNumber(questionNumber);
-        return parsePositiveInt(mainQuestionNumber);
-    }
-
-    /**
      * 解析当前追问题对应的追问次数，题号解析失败时回退 flow 记录。
      */
     private Integer resolveFollowUpCount(InterviewFlowState flowState, String questionNumber) {
-        if (!isFollowUpQuestion(questionNumber)) {
-            return 0;
-        }
-        int parsedFollowUpCount = extractFollowUpCount(questionNumber);
+        // （1）题号可解析时以题号为准
+        int parsedFollowUpCount = InterviewQuestionNumbers.followUpCount(questionNumber);
         if (parsedFollowUpCount > 0) {
             return parsedFollowUpCount;
+        }
+        // （2）非追问题号直接返回 0；追问但解析失败时回退 flow 记录
+        if (!InterviewQuestionNumbers.isFollowUp(questionNumber)) {
+            return 0;
         }
         if (flowState != null && flowState.getFollowUpCount() != null) {
             return Math.max(flowState.getFollowUpCount(), 0);
         }
         return 0;
-    }
-
-    /**
-     * 判断题号是否为追问题（形如 1-F2）。
-     */
-    private boolean isFollowUpQuestion(String questionNumber) {
-        return StrUtil.isNotBlank(questionNumber) && questionNumber.trim().matches("\\d+-F\\d+");
-    }
-
-    /**
-     * 从 -F 后缀中解析追问次数，格式非法返回 0。
-     */
-    private int extractFollowUpCount(String questionNumber) {
-        if (!isFollowUpQuestion(questionNumber)) {
-            return 0;
-        }
-        int separatorIndex = questionNumber.indexOf("-F");
-        if (separatorIndex < 0 || separatorIndex + 2 >= questionNumber.length()) {
-            return 0;
-        }
-        try {
-            return Math.max(Integer.parseInt(questionNumber.substring(separatorIndex + 2).trim()), 0);
-        } catch (Exception ex) {
-            return 0;
-        }
-    }
-
-    /**
-     * 从追问题号中取回主问题号，如 2-F1 取 2。
-     */
-    private String resolveMainQuestionNumber(String questionNumber) {
-        if (StrUtil.isBlank(questionNumber)) {
-            return null;
-        }
-        String normalized = questionNumber.trim();
-        int separatorIndex = normalized.indexOf("-F");
-        if (separatorIndex > 0) {
-            return normalized.substring(0, separatorIndex);
-        }
-        return normalized;
-    }
-
-    /**
-     * 归一化题号：去空格，纯数字题号去掉前导零。
-     */
-    private String normalizeQuestionNumber(String questionNumber) {
-        if (StrUtil.isBlank(questionNumber)) {
-            return null;
-        }
-        String normalized = questionNumber.trim();
-        if (normalized.matches("\\d+")) {
-            try {
-                return String.valueOf(Integer.parseInt(normalized));
-            } catch (Exception ex) {
-                return normalized;
-            }
-        }
-        return normalized;
     }
 
     /**
