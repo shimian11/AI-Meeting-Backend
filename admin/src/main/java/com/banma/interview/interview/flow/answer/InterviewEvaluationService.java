@@ -316,7 +316,7 @@ public class InterviewEvaluationService {
         // （2）优先使用简历摘要类字段
         String preferredSummary = extractNonBlankStringByKeys(resumeContext, RESUME_SUMMARY_KEYS);
         if (StrUtil.isNotBlank(preferredSummary)) {
-            return clip(preferredSummary, 2000);
+            return normalizeAndClip(preferredSummary, 2000);
         }
 
         // （3）无摘要时过滤题目/建议等无关字段，再序列化截断
@@ -338,7 +338,24 @@ public class InterviewEvaluationService {
         });
 
         Map<String, Object> contextToUse = filteredContext.isEmpty() ? resumeContext : filteredContext;
-        return clip(JSON.toJSONString(contextToUse), 2000);
+        return normalizeAndClip(JSON.toJSONString(contextToUse), 2000);
+    }
+
+    /**
+     * 简历摘要/上下文压缩空白后按最大长度截断：连续空白合并为一个空格，空白串返回空串。
+     *
+     * @param value 待处理文本
+     * @param maxLen 保留的最大长度
+     * @return 压缩空白并截断后的文本
+     */
+    private String normalizeAndClip(String value, int maxLen) {
+        // （1）空值与空白串统一返回空串
+        if (StrUtil.isBlank(value)) {
+            return "";
+        }
+        // （2）连续空白压缩为单个空格，再按长度截断
+        String cleaned = value.trim().replaceAll("\\s+", " ");
+        return cleaned.length() <= maxLen ? cleaned : cleaned.substring(0, maxLen);
     }
 
     /**
@@ -358,19 +375,5 @@ public class InterviewEvaluationService {
             }
         }
         return null;
-    }
-
-    /**
-     * 压缩文本：合并连续空白并按最大长度截断。
-     */
-    private String clip(String value, int maxLen) {
-        if (StrUtil.isBlank(value)) {
-            return "";
-        }
-        String cleaned = value.trim().replaceAll("\\s+", " ");
-        if (cleaned.length() <= maxLen) {
-            return cleaned;
-        }
-        return cleaned.substring(0, maxLen);
     }
 }
