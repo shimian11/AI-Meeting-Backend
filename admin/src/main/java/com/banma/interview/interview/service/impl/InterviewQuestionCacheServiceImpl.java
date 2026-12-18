@@ -1,5 +1,6 @@
 package com.banma.interview.interview.service.impl;
 
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import com.banma.interview.interview.api.io.req.DemeanorScoreDTO;
 import com.banma.interview.interview.api.io.resp.RadarChartDTO;
@@ -11,6 +12,7 @@ import com.banma.interview.interview.service.InterviewRadarService;
 import com.banma.interview.interview.service.InterviewQuestionService;
 import com.banma.interview.interview.service.InterviewScoreService;
 import com.banma.interview.interview.service.model.InterviewFlowState;
+import com.banma.interview.interview.service.model.InterviewFlowStatus;
 import com.banma.interview.interview.service.model.InterviewTurnLog;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -110,23 +112,23 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
     /**
      * 流程状态：初始化。
      */
-    private static final String FLOW_STATUS_INIT = "INIT";
+    private static final String FLOW_STATUS_INIT = InterviewFlowStatus.INIT.name();
     /**
      * 流程状态：提问中。
      */
-    private static final String FLOW_STATUS_ASKING = "ASKING";
+    private static final String FLOW_STATUS_ASKING = InterviewFlowStatus.ASKING.name();
     /**
      * 流程状态：评估中。
      */
-    private static final String FLOW_STATUS_EVALUATING = "EVALUATING";
+    private static final String FLOW_STATUS_EVALUATING = InterviewFlowStatus.EVALUATING.name();
     /**
      * 流程状态：追问中。
      */
-    private static final String FLOW_STATUS_FOLLOW_UP = "FOLLOW_UP";
+    private static final String FLOW_STATUS_FOLLOW_UP = InterviewFlowStatus.FOLLOW_UP.name();
     /**
      * 流程状态：已完成。
      */
-    private static final String FLOW_STATUS_COMPLETED = "COMPLETED";
+    private static final String FLOW_STATUS_COMPLETED = InterviewFlowStatus.COMPLETED.name();
 
     /**
      * 流程状态 CAS 更新脚本：仅当版本号一致时才写入新状态并刷新过期时间。
@@ -141,9 +143,8 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
                     + "'currentQuestionNumber', ARGV[4], "
                     + "'totalQuestions', ARGV[5], "
                     + "'followUpCount', ARGV[6], "
-                    + "'maxFollowUp', ARGV[7], "
-                    + "'version', ARGV[8]) "
-                    + "redis.call('EXPIRE', KEYS[1], tonumber(ARGV[9])) "
+                    + "'version', ARGV[7]) "
+                    + "redis.call('EXPIRE', KEYS[1], tonumber(ARGV[8])) "
                     + "return 1";
 
     private static final DefaultRedisScript<Long> FLOW_CAS_UPDATE_SCRIPT = initFlowCasScript();
@@ -870,7 +871,6 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
         state.setCurrentQuestionNumber("1");
         state.setTotalQuestions(totalQuestions);
         state.setFollowUpCount(0);
-        state.setMaxFollowUp(2);
         state.setVersion(1);
         saveFlowState(sessionId, state);
         // （3）将流程状态切换为提问中
@@ -898,12 +898,11 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             }
             InterviewFlowState state = new InterviewFlowState();
             state.setStatus(normalizeFlowStatus(asString(entries.get("status"), FLOW_STATUS_INIT)));
-            state.setCurrentIndex(asInt(entries.get("currentIndex"), 0));
+            state.setCurrentIndex(Convert.toInt(entries.get("currentIndex"), 0));
             state.setCurrentQuestionNumber(asString(entries.get("currentQuestionNumber"), null));
-            state.setTotalQuestions(asInt(entries.get("totalQuestions"), 0));
-            state.setFollowUpCount(asInt(entries.get("followUpCount"), 0));
-            state.setMaxFollowUp(asInt(entries.get("maxFollowUp"), 2));
-            state.setVersion(asInt(entries.get("version"), 1));
+            state.setTotalQuestions(Convert.toInt(entries.get("totalQuestions"), 0));
+            state.setFollowUpCount(Convert.toInt(entries.get("followUpCount"), 0));
+            state.setVersion(Convert.toInt(entries.get("version"), 1));
             return state;
         } catch (Exception e) {
             log.error("Failed to get interview flow state, sessionId: {}", sessionId, e);
@@ -1233,7 +1232,6 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
                 payload.get("currentQuestionNumber"),
                 payload.get("totalQuestions"),
                 payload.get("followUpCount"),
-                payload.get("maxFollowUp"),
                 payload.get("version"),
                 String.valueOf(TimeUnit.HOURS.toSeconds(CACHE_EXPIRE_HOURS))
         );
@@ -1251,9 +1249,22 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
         payload.put("currentQuestionNumber", asString(state.getCurrentQuestionNumber(), ""));
         payload.put("totalQuestions", String.valueOf(state.getTotalQuestions() == null ? 0 : state.getTotalQuestions()));
         payload.put("followUpCount", String.valueOf(state.getFollowUpCount() == null ? 0 : state.getFollowUpCount()));
-        payload.put("maxFollowUp", String.valueOf(state.getMaxFollowUp() == null ? 2 : state.getMaxFollowUp()));
         payload.put("version", String.valueOf(state.getVersion() == null ? 1 : state.getVersion()));
         return payload;
+    }
+
+    /**
+     * 将缓存值转换为字符串：空值或空白返回默认值。
+     *
+     * <p>数字转换直接用 Hutool {@code Convert.toInt}，只有字符串这条“空白也算缺失”的
+     * 规则是本模块特有，故保留为私有方法。</p>
+     */
+    private String asString(Object value, String defaultValue) {
+        if (value == null) {
+            return defaultValue;
+        }
+        String str = value.toString();
+        return StrUtil.isBlank(str) ? defaultValue : str;
     }
 
     /**
@@ -1284,30 +1295,5 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
         script.setScriptText(FLOW_CAS_UPDATE_SCRIPT_TEXT);
         script.setResultType(Long.class);
         return script;
-    }
-
-    /**
-     * 将缓存值转换为整数，无法解析时返回默认值。
-     */
-    private Integer asInt(Object value, Integer defaultValue) {
-        if (value == null) {
-            return defaultValue;
-        }
-        try {
-            return Integer.parseInt(value.toString());
-        } catch (Exception ex) {
-            return defaultValue;
-        }
-    }
-
-    /**
-     * 将缓存值转换为字符串，空值或空白返回默认值。
-     */
-    private String asString(Object value, String defaultValue) {
-        if (value == null) {
-            return defaultValue;
-        }
-        String str = value.toString();
-        return StrUtil.isBlank(str) ? defaultValue : str;
     }
 }
