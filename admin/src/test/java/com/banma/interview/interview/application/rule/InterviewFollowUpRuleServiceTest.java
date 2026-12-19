@@ -35,8 +35,6 @@ class InterviewFollowUpRuleServiceTest {
 
         InterviewFollowUpRuleContext context = new InterviewFollowUpRuleContext();
         context.setSessionId("s-1");
-        context.setInterviewType("backend");
-        context.setMaxFollowUp(2);
         context.setFollowUpCount(0);
         context.setFollowUpNeededFromAi(true);
 
@@ -58,8 +56,6 @@ class InterviewFollowUpRuleServiceTest {
 
         InterviewFollowUpRuleContext context = new InterviewFollowUpRuleContext();
         context.setSessionId("s-2");
-        context.setInterviewType("backend");
-        context.setMaxFollowUp(2);
         context.setFollowUpCount(0);
         context.setFollowUpNeededFromAi(true);
 
@@ -71,7 +67,7 @@ class InterviewFollowUpRuleServiceTest {
     }
 
     @Test
-    void shouldUseDefaultChainWhenInterviewTypeMissing() {
+    void shouldKeepNoFollowUpWhenChainMarksNoTrigger() {
         FlowExecutor flowExecutor = mock(FlowExecutor.class);
         InterviewRuleEngineConfiguration configuration = defaultConfiguration();
         InterviewFollowUpRuleService service = spy(new InterviewFollowUpRuleService(flowExecutor, configuration));
@@ -86,8 +82,6 @@ class InterviewFollowUpRuleServiceTest {
 
         InterviewFollowUpRuleContext context = new InterviewFollowUpRuleContext();
         context.setSessionId("s-3");
-        context.setInterviewType(null);
-        context.setMaxFollowUp(2);
         context.setFollowUpCount(0);
 
         InterviewFollowUpRuleDecision decision = service.decide(context);
@@ -107,12 +101,38 @@ class InterviewFollowUpRuleServiceTest {
 
         InterviewFollowUpRuleContext context = new InterviewFollowUpRuleContext();
         context.setSessionId("s-4");
-        context.setInterviewType("backend");
-        context.setMaxFollowUp(2);
         context.setFollowUpCount(0);
         context.setFollowUpNeededFromAi(true);
 
         assertThrows(IllegalStateException.class, () -> service.decide(context));
+    }
+
+    /**
+     * 多处命中时原因码要叠加，而不是被链首的 AI_SUGGESTED 独占（K28）。
+     */
+    @Test
+    void shouldCombineReasonCodesWhenMultipleRulesHit() {
+        InterviewFollowUpRuleContext context = new InterviewFollowUpRuleContext();
+        context.setSessionId("s-5");
+
+        context.markNeedFollowUp("AI_SUGGESTED", "follow-up suggested by ai result");
+        context.markNeedFollowUp("LOW_SCORE", "score below threshold: 40 < 60");
+        context.markNeedFollowUp("MISSING_POINTS", "missing points or follow-up hint detected");
+
+        assertEquals("AI_SUGGESTED+LOW_SCORE+MISSING_POINTS", context.getDecision().getReasonCode());
+        assertTrue(context.getDecision().isNeedFollowUp());
+    }
+
+    /**
+     * 追问上限只认配置：改 yaml 后，服务层取到的值必须跟着变（K26）。
+     */
+    @Test
+    void shouldResolveMaxFollowUpFromConfiguration() {
+        InterviewRuleEngineConfiguration configuration = defaultConfiguration();
+        configuration.setDefaultMaxFollowUp(5);
+        InterviewFollowUpRuleService service = new InterviewFollowUpRuleService(mock(FlowExecutor.class), configuration);
+
+        assertEquals(5, service.defaultMaxFollowUp());
     }
 
     private InterviewRuleEngineConfiguration defaultConfiguration() {
