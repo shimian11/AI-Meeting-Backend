@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Distributed lock guard for one interview question per session.
  * 会话内单题答题的分布式锁保护：同一 session 的同一题号串行处理。
  */
 @Service

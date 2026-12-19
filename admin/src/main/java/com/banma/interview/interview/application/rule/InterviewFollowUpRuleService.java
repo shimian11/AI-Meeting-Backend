@@ -65,7 +65,7 @@ public class InterviewFollowUpRuleService {
             // （6）执行异常：failOpen 时回退旧策略，否则向上抛出
             if (Boolean.TRUE.equals(ruleConfiguration.getFailOpen())) {
                 log.warn(
-                        "LiteFlow follow-up decision failed, fallback to legacy policy, sessionId={}, chainId={}, questionNumber={}",
+                        "LiteFlow 追问决策失败，回退旧策略, sessionId={}, chainId={}, questionNumber={}",
                         context.getSessionId(),
                         context.getChainId(),
                         context.getQuestionNumber(),

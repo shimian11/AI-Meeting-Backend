@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 /**
- * Guard configuration for interview answer concurrency and idempotency.
+ * 面试答题并发与幂等的防护配置
  */
 @Data
 @Component
@@ -13,33 +13,33 @@ import org.springframework.stereotype.Component;
 public class InterviewAnswerGuardConfiguration {
 
     /**
-     * Lock lease time in seconds for session + question lock.
-     * <=0 means using Redisson watchdog mode.
+     * 会话 + 题目锁的持有时长（秒）
+     * <=0 表示使用 Redisson 看门狗模式
      */
     private Long lockExpireSeconds = 120L;
 
     /**
-     * Use Redisson watchdog mode when lockExpireSeconds <= 0.
+     * 当 lockExpireSeconds <= 0 时启用 Redisson 看门狗模式
      */
     private Boolean lockWatchdogEnabled = true;
 
     /**
-     * Processing marker ttl in seconds.
+     * 处理中标记的 TTL（秒）
      */
     private Long processingExpireSeconds = 120L;
 
     /**
-     * Long-tail protection ttl in seconds for slow paths.
+     * 慢链路的长时间保护 TTL（秒）
      */
     private Long processingLongTailExpireSeconds = 300L;
 
     /**
-     * Replay result ttl in hours.
+     * 重放结果的 TTL（小时）
      */
     private Long replayExpireHours = 24L;
 
     /**
-     * Lock wait time in milliseconds.
+     * 锁等待时长（毫秒）
      */
     private Long lockWaitMillis = 0L;
 }

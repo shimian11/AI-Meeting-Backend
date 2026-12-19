@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Sa-Token backed current-user resolution.
+ * 基于 Sa-Token 的当前用户解析实现。
  */
 @Slf4j
 @Service
@@ -35,7 +35,7 @@ public class SaTokenCurrentUserService implements CurrentUserService {
         try {
             return StpUtil.isLogin();
         } catch (Exception ex) {
-            log.error("Failed to check login status: {}", ex.getMessage());
+            log.error("检查登录状态失败: {}", ex.getMessage());
             return false;
         }
     }
@@ -49,7 +49,7 @@ public class SaTokenCurrentUserService implements CurrentUserService {
             Object loginId = StpUtil.getLoginId();
             return loginId != null ? loginId.toString() : null;
         } catch (Exception ex) {
-            log.error("Failed to get current username: {}", ex.getMessage());
+            log.error("获取当前用户名失败: {}", ex.getMessage());
             return null;
         }
     }
@@ -113,7 +113,7 @@ public class SaTokenCurrentUserService implements CurrentUserService {
             Object loginId = StpUtil.getLoginIdByToken(token);
             return loginId != null ? loginId.toString() : null;
         } catch (Exception ex) {
-            log.warn("Failed to parse username from token: {}", ex.getMessage());
+            log.warn("从 token 解析用户名失败: {}", ex.getMessage());
             return null;
         }
     }
@@ -142,7 +142,7 @@ public class SaTokenCurrentUserService implements CurrentUserService {
         try {
             return StpUtil.getLoginIdByToken(token) != null;
         } catch (Exception ex) {
-            log.warn("Token validation failed: {}", ex.getMessage());
+            log.warn("token 校验失败: {}", ex.getMessage());
             return false;
         }
     }

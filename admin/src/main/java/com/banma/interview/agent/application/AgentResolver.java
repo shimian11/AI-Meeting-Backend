@@ -30,7 +30,7 @@ public class AgentResolver {
             // （2）请求值与绑定值冲突时记录告警，并以绑定值为准
             if (requestedAgentId != null && !requestedAgentId.equals(boundAgentId)) {
                 log.warn(
-                        "Requested agentId {} overridden by session-bound agentId {}, sessionId={}",
+                        "请求的 agentId {} 已被会话绑定的 agentId {} 覆盖, sessionId={}",
                         requestedAgentId,
                         boundAgentId,
                         sessionId

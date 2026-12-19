@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 /**
- * Short-living single-flight deduplication for AI requests.
+ * AI 请求的短时跨实例去重
  */
 @Service
 @RequiredArgsConstructor

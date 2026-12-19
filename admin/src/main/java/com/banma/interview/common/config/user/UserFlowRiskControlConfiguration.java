@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Request rate-limit configuration.
+ * 请求限流配置。
  */
 @Data
 @Component
@@ -17,65 +17,65 @@ import java.util.List;
 public class UserFlowRiskControlConfiguration {
 
     /**
-     * Whether request rate limiting is enabled.
+     * 是否启用请求限流。
      */
     private Boolean enable = true;
 
     /**
-     * Preferred window size in seconds.
+     * 首选时间窗口大小（秒）。
      */
     private Long timeWindowSeconds = 1L;
 
     /**
-     * Legacy property kept for compatibility with existing local configs.
+     * 为兼容已有本地配置而保留的旧属性。
      */
     private Long timeWindow;
 
     /**
-     * Max number of permits allowed in the configured window.
+     * 配置窗口内允许的最大许可数。
      */
     private Long maxAccessCount = 20L;
 
     /**
-     * Number of permits consumed per request.
+     * 单次请求消耗的许可数。
      */
     private Long requestedTokens = 1L;
 
     /**
-     * Answer endpoints (high frequency, medium cost) bucket.
+     * 答题接口（高频、中等开销）限流桶。
      */
     private Long interviewAnswerMaxAccessCount = 8L;
 
     private Long interviewAnswerTimeWindowSeconds = 1L;
 
     /**
-     * Heavy endpoints (resume extraction, demeanor evaluation) bucket.
+     * 重负载接口（简历解析、形象评估）限流桶。
      */
     private Long interviewHeavyMaxAccessCount = 2L;
 
     private Long interviewHeavyTimeWindowSeconds = 1L;
 
     /**
-     * Other interview endpoints (query/restore/report) bucket.
+     * 其他面试接口（查询/恢复/报告）限流桶。
      */
     private Long interviewReadMaxAccessCount = 15L;
 
     private Long interviewReadTimeWindowSeconds = 1L;
 
     /**
-     * Dedicated AI-call bucket for interview endpoints that trigger external workflows.
+     * 触发外部工作流的面试接口专用 AI 调用限流桶。
      */
     private Long interviewAiCallMaxAccessCount = 6L;
 
     private Long interviewAiCallTimeWindowSeconds = 1L;
 
     /**
-     * Shared Redis key prefix for rate limiters.
+     * 各限流器共用的 Redis key 前缀。
      */
     private String keyPrefix = "banma-interview:rate-limit";
 
     /**
-     * Paths that should bypass request rate limiting.
+     * 应跳过请求限流的路径。
      */
     private List<String> skipPathPrefixes = new ArrayList<>(List.of("/actuator", "/error"));
 

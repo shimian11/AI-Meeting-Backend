@@ -14,7 +14,6 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Centralized conversation ownership checks shared across domains.
  * 集中校验会话归属：供各领域复用的会话所有权检查。
  */
 @Component

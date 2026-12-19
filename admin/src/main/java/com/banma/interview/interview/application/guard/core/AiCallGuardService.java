@@ -33,7 +33,6 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Unified AI guard service with timeout/circuit-breaker/bulkhead/retry.
  * 统一的 AI 调用保护服务，按 stage 组合熔断、并发隔离、重试与超时能力。
  */
 @Service
@@ -97,7 +96,7 @@ public class AiCallGuardService {
             }
             // （5）记录告警日志后抛出归类后的异常
             log.warn(
-                    "AI guarded call failed, stage={}, requestKey={}, code={}, message={}",
+                    "AI 守卫调用失败, stage={}, requestKey={}, code={}, message={}",
                     safeStage,
                     requestKey,
                     guardException.getErrorCode(),

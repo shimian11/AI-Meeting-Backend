@@ -72,7 +72,7 @@ public class DistributedInterviewAiSingleFlightService {
             return executeDistributed(stage, requestKey, supplier);
         } catch (RuntimeException ex) {
             if (mode == FlightMode.HYBRID) {
-                log.warn("Distributed single-flight fallback to local mode, stage={}, key={}, reason={}", stage, requestKey, ex.getMessage());
+                log.warn("分布式 single-flight 降级为本地模式, stage={}, key={}, reason={}", stage, requestKey, ex.getMessage());
                 return localSingleFlightService.execute(requestKey, supplier);
             }
             throw ex;

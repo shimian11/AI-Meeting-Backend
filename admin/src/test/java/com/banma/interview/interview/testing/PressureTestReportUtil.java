@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Helper utility for printing readable pressure test summaries.
+ * 打印可读压测摘要的辅助工具。
  */
 public final class PressureTestReportUtil {
 

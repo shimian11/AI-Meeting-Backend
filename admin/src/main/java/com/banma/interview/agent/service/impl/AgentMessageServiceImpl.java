@@ -181,7 +181,7 @@ public class AgentMessageServiceImpl implements AgentMessageService {
                         emitter.send(SseEmitter.event().name("end").data("[DONE]"));
                         emitter.complete();
                     } catch (IOException ex) {
-                        log.warn("Failed to send agent stream completion event, sessionId={}", sessionId, ex);
+                        log.warn("发送智能体流式结束事件失败, sessionId={}", sessionId, ex);
                         emitter.completeWithError(ex);
                     }
                 })

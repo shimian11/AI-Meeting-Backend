@@ -15,7 +15,7 @@ import java.time.Duration;
 import java.util.Collections;
 
 /**
- * Allocate per-session message sequence numbers atomically.
+ * 原子地为每个会话分配消息序号。
  */
 @Component
 @RequiredArgsConstructor

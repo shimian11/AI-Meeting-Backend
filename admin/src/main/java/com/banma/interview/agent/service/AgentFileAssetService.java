@@ -50,7 +50,7 @@ public interface AgentFileAssetService extends IService<AgentFileAssetDO> {
      *
      * @param id       简历 id
      * @param username 登录用户名（归属校验）
-     * @return {@code minio://{bucket}/{key}}
+     * @return 对象键 {@code minio://{bucket}/{key}}
      */
     String requireResumeStorageRef(Long id, String username);
 

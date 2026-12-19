@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Distributed request rate limiter backed by Redisson.
+ * 基于 Redisson 的分布式请求限流器。
  */
 @Service
 @RequiredArgsConstructor

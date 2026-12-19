@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * User-related web filter configuration.
+ * 用户相关的 Web 过滤器配置。
  */
 @Configuration
 public class UserConfiguration {

@@ -60,7 +60,7 @@ public interface InterviewQuestionService {
                                            Integer responseTime, Integer tokenCount);
 
     /**
-     * Upsert parsed structured extraction fields for reliable DB fallback.
+     * 落库解析后的结构化提取字段，保证 DB 侧可可靠兜底
      */
     InterviewQuestion upsertStructuredExtraction(
             String sessionId,

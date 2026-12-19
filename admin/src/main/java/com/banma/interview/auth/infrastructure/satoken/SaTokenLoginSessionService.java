@@ -25,7 +25,7 @@ public class SaTokenLoginSessionService implements LoginSessionService {
         try {
             return StpUtil.isLogin();
         } catch (Exception ex) {
-            log.error("Failed to check current login status: {}", ex.getMessage());
+            log.error("检查当前登录状态失败: {}", ex.getMessage());
             return false;
         }
     }
@@ -35,7 +35,7 @@ public class SaTokenLoginSessionService implements LoginSessionService {
         try {
             return StpUtil.getTokenValue();
         } catch (Exception ex) {
-            log.error("Failed to get current token: {}", ex.getMessage());
+            log.error("获取当前 token 失败: {}", ex.getMessage());
             return null;
         }
     }
@@ -46,7 +46,7 @@ public class SaTokenLoginSessionService implements LoginSessionService {
             Object loginId = StpUtil.getLoginId();
             return loginId != null ? loginId.toString() : null;
         } catch (Exception ex) {
-            log.error("Failed to get current login id: {}", ex.getMessage());
+            log.error("获取当前登录 id 失败: {}", ex.getMessage());
             return null;
         }
     }
@@ -59,7 +59,7 @@ public class SaTokenLoginSessionService implements LoginSessionService {
         try {
             StpUtil.logoutByTokenValue(token);
         } catch (Exception ex) {
-            log.error("Failed to logout by token: {}", ex.getMessage());
+            log.error("按 token 退出登录失败: {}", ex.getMessage());
         }
     }
 
@@ -71,7 +71,7 @@ public class SaTokenLoginSessionService implements LoginSessionService {
         try {
             return StpUtil.getTokenTimeout(token);
         } catch (Exception ex) {
-            log.error("Failed to get token timeout: {}", ex.getMessage());
+            log.error("获取 token 超时时间失败: {}", ex.getMessage());
             return -2L;
         }
     }

@@ -14,7 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * REST endpoints for websocket status checks and server-side push.
+ * WebSocket 状态查询与服务端推送的 REST 接口
  */
 @RestController
 @RequestMapping("/api/banma/v1/websocket")

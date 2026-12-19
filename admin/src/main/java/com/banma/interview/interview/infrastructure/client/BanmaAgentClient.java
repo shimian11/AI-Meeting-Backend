@@ -42,7 +42,7 @@ public class BanmaAgentClient {
                     .bodyToMono(QuestionOfficerRespDTO.class)
                     .block(Duration.ofSeconds(70));
 
-            log.info("BanmaAgent question-officer ok, traceId={}, intent={}, source={}, cost={}ms",
+            log.info("BanmaAgent 出题官调用成功, traceId={}, intent={}, source={}, cost={}ms",
                     request.getTraceId(),
                     response == null ? null : response.getIntent(),
                     response == null ? null : response.getQuestionsSource(),
@@ -52,7 +52,7 @@ public class BanmaAgentClient {
             throw ex;
         } catch (Exception ex) {
             // 连接拒绝 / 读超时 / 反序列化失败统一收敛，避免上游拿到裸异常
-            log.error("BanmaAgent question-officer failed, traceId={}, cost={}ms",
+            log.error("BanmaAgent 出题官调用失败, traceId={}, cost={}ms",
                     request.getTraceId(), System.currentTimeMillis() - start, ex);
             throw new ClientException("AI 服务调用失败：" + rootMessage(ex));
         }
@@ -78,7 +78,7 @@ public class BanmaAgentClient {
                     .bodyToMono(EvaluationRespDTO.class)
                     .block(Duration.ofSeconds(70));
 
-            log.info("BanmaAgent evaluation ok, traceId={}, score={}, followUp={}, cost={}ms",
+            log.info("BanmaAgent 评分官调用成功, traceId={}, score={}, followUp={}, cost={}ms",
                     request.getTraceId(),
                     response == null ? null : response.getScore(),
                     response == null ? null : response.getFollowUpNeeded(),
@@ -89,7 +89,7 @@ public class BanmaAgentClient {
             // 401/422 已由 toException 转成人话，直接上抛
             throw ex;
         } catch (Exception e) {
-            log.error("BanmaAgent evaluation failed, traceId={}, cost={}ms",
+            log.error("BanmaAgent 评分官调用失败, traceId={}, cost={}ms",
                     request.getTraceId(), System.currentTimeMillis() - start, e);
             throw new ClientException("AI 服务调用失败：" + rootMessage(e));
         }

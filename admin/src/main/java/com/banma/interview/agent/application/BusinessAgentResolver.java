@@ -41,14 +41,14 @@ public class BusinessAgentResolver {
             if (agentProperties != null) {
                 if (StrUtil.isNotBlank(configuredAgentName) && !configuredAgentName.trim().equals(candidateAgentName)) {
                     log.warn(
-                            "Configured agent not found, fallback matched scene={}, configuredName={}, matchedName={}, agentId={}",
+                            "配置的智能体未找到，已回退匹配, scene={}, configuredName={}, matchedName={}, agentId={}",
                             scene.getCode(),
                             configuredAgentName,
                             candidateAgentName,
                             agentProperties.getId()
                     );
                 } else {
-                    log.info("Resolved business agent scene={}, agentName={}, agentId={}",
+                    log.info("已解析业务场景智能体, scene={}, agentName={}, agentId={}",
                             scene.getCode(), candidateAgentName, agentProperties.getId());
                 }
                 return agentProperties;
@@ -56,7 +56,7 @@ public class BusinessAgentResolver {
         }
 
         // （3）均未匹配时记录日志并抛业务异常
-        log.error("No agent configuration found for scene={}, candidateNames={}", scene.getCode(), candidateAgentNames);
+        log.error("未找到场景对应的智能体配置, scene={}, candidateNames={}", scene.getCode(), candidateAgentNames);
         throw new ClientException(
                 "agent binding not found for scene=" + scene.getCode() + ", candidateNames=" + candidateAgentNames,
                 InterviewErrorCodeEnum.AGENT_CONFIG_NOT_FOUND

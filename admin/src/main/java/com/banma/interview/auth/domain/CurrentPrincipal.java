@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Current authenticated principal resolved from the active token context.
+ * 从当前 token 上下文中解析出的已认证主体。
  */
 @Data
 @NoArgsConstructor

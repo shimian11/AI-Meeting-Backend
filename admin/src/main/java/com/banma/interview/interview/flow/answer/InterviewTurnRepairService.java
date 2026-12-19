@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Compensates failed turn persistence asynchronously.
  * 轮次落库失败的异步补偿：失败任务入队后由定时任务重试补齐。
  */
 @Service
@@ -55,7 +54,7 @@ public class InterviewTurnRepairService {
             meterRegistry.counter("turn_repair_enqueue_total").increment();
         } catch (Exception ex) {
             meterRegistry.counter("turn_repair_enqueue_fail_total").increment();
-            log.warn("Failed to enqueue turn repair task, sessionId={}, requestId={}", sessionId, turnLog.getRequestId(), ex);
+            log.warn("轮次补偿任务入队失败, sessionId={}, requestId={}", sessionId, turnLog.getRequestId(), ex);
         }
     }
 
@@ -90,7 +89,7 @@ public class InterviewTurnRepairService {
             // （4）超过最大重试次数则丢弃，否则重新入队等待下一轮
             if (nextRetry > resolveMaxRetries()) {
                 meterRegistry.counter("turn_repair_drop_total").increment();
-                log.warn("Drop turn repair task after max retries, sessionId={}, requestId={}",
+                log.warn("轮次补偿任务超过最大重试次数已丢弃, sessionId={}, requestId={}",
                         task.getSessionId(),
                         task.getTurn() == null ? null : task.getTurn().getRequestId());
                 continue;

@@ -38,7 +38,7 @@ public class InterviewRecordRespDTO {
     private Integer resumeScore;
 
     /**
-     * INIT / IN_PROGRESS / FINISHED / EVALUATED
+     * 面试状态取值：INIT / IN_PROGRESS / FINISHED / EVALUATED
      */
     private String interviewStatus;
 

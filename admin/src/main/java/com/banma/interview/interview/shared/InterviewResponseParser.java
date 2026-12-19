@@ -130,7 +130,7 @@ public class InterviewResponseParser {
             }
             return null;
         } catch (Exception e) {
-            log.error("Failed to extract content: {}", e.getMessage());
+            log.error("提取正文失败: {}", e.getMessage());
             return null;
         }
     }
@@ -276,7 +276,7 @@ public class InterviewResponseParser {
                             .collect(Collectors.toList());
                 }
             } catch (Exception ignored) {
-                // Fall through.
+                // 解析失败时落到后续兜底分支
             }
         }
 

@@ -27,7 +27,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Global exception handling for REST controllers.
+ * REST 控制器的全局异常处理。
  */
 @Component("globalExceptionHandlerByAdmin")
 @Slf4j
@@ -40,7 +40,7 @@ public class GlobalExceptionHandler {
                 ? methodArgumentNotValidException.getBindingResult()
                 : ((BindException) ex).getBindingResult();
         String exceptionStr = extractBindingMessage(bindingResult);
-        log.error("[{}] {} [ex] {}", request.getMethod(), getUrl(request), exceptionStr);
+        log.error("[{}] {} [异常] {}", request.getMethod(), getUrl(request), exceptionStr);
         return Results.failure(BaseErrorCode.CLIENT_ERROR.code(), exceptionStr);
     }
 
@@ -50,30 +50,30 @@ public class GlobalExceptionHandler {
                 .findFirst()
                 .map(item -> item.getMessage())
                 .orElse(StrUtil.EMPTY);
-        log.error("[{}] {} [ex] {}", request.getMethod(), getUrl(request), exceptionStr);
+        log.error("[{}] {} [异常] {}", request.getMethod(), getUrl(request), exceptionStr);
         return Results.failure(BaseErrorCode.CLIENT_ERROR.code(), exceptionStr);
     }
 
     @ExceptionHandler(value = HttpMessageNotReadableException.class)
     public Result httpMessageNotReadableExceptionHandler(HttpServletRequest request, HttpMessageNotReadableException ex) {
         String exceptionStr = "请求体不能为空或格式错误";
-        log.error("[{}] {} [ex] {}", request.getMethod(), getUrl(request), exceptionStr);
+        log.error("[{}] {} [异常] {}", request.getMethod(), getUrl(request), exceptionStr);
         return Results.failure(BaseErrorCode.CLIENT_ERROR.code(), exceptionStr);
     }
 
     @ExceptionHandler(value = IllegalArgumentException.class)
     public Result illegalArgumentExceptionHandler(HttpServletRequest request, IllegalArgumentException ex) {
-        log.error("[{}] {} [ex] {}", request.getMethod(), getUrl(request), ex.getMessage());
+        log.error("[{}] {} [异常] {}", request.getMethod(), getUrl(request), ex.getMessage());
         return Results.failure(BaseErrorCode.CLIENT_ERROR.code(), ex.getMessage());
     }
 
     @ExceptionHandler(value = {AbstractException.class})
     public Result abstractException(HttpServletRequest request, AbstractException ex) {
         if (ex.getCause() != null) {
-            log.error("[{}] {} [ex] {}", request.getMethod(), request.getRequestURL().toString(), ex.toString(), ex.getCause());
+            log.error("[{}] {} [异常] {}", request.getMethod(), request.getRequestURL().toString(), ex.toString(), ex.getCause());
             return Results.failure(ex);
         }
-        log.error("[{}] {} [ex] {}", request.getMethod(), request.getRequestURL().toString(), ex.toString());
+        log.error("[{}] {} [异常] {}", request.getMethod(), request.getRequestURL().toString(), ex.toString());
         return Results.failure(ex);
     }
 

@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.List;
 
 /**
- * AgentConversation MongoDB Repository
+ * AgentConversation 的 MongoDB 仓储
  */
 @Repository
 public interface AgentConversationRepository extends MongoRepository<AgentConversation, String> {

@@ -41,7 +41,7 @@ public class InterviewResumeController {
             try {
                 contentType = MediaType.parseMediaType(resource.getContentType());
             } catch (Exception ex) {
-                log.warn("Failed to parse resume preview content type, sessionId={}, contentType={}",
+                log.warn("解析简历预览内容类型失败, sessionId={}, contentType={}",
                         sessionId, resource.getContentType());
             }
 
@@ -57,17 +57,17 @@ public class InterviewResumeController {
                                     .toString())
                     .body(resource.getContent());
         } catch (ClientException ex) {
-            log.warn("Resume preview failed, sessionId={}, message={}", sessionId, ex.getErrorMessage());
+            log.warn("简历预览失败, sessionId={}, message={}", sessionId, ex.getErrorMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .contentType(new MediaType("text", "plain", StandardCharsets.UTF_8))
                     .body(ex.getErrorMessage().getBytes(StandardCharsets.UTF_8));
         } catch (ServiceException ex) {
-            log.warn("Resume preview failed, sessionId={}, message={}", sessionId, ex.getErrorMessage());
+            log.warn("简历预览失败, sessionId={}, message={}", sessionId, ex.getErrorMessage());
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                     .contentType(new MediaType("text", "plain", StandardCharsets.UTF_8))
                     .body(ex.getErrorMessage().getBytes(StandardCharsets.UTF_8));
         } catch (Exception ex) {
-            log.error("Resume preview failed unexpectedly, sessionId={}", sessionId, ex);
+            log.error("简历预览发生未知异常, sessionId={}", sessionId, ex);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .contentType(new MediaType("text", "plain", StandardCharsets.UTF_8))
                     .body("Failed to preview resume".getBytes(StandardCharsets.UTF_8));

@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Idempotency state manager for interview answer requests.
  * 面试答题请求的幂等状态管理：维护处理中占位与成功结果回放。
  */
 @Service

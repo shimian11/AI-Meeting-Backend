@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Session-level lock used by interview finalize flow to avoid duplicate finish/save races.
  * 收尾流程使用的会话级分布式锁，避免同一会话的 finish/save 并发执行。
  */
 @Service

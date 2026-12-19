@@ -10,7 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Prepares required runtime directories before the application starts serving traffic.
+ * 在应用开始对外提供服务前准备所需的运行时目录。
  */
 @Slf4j
 @Component
@@ -25,7 +25,7 @@ public class ApplicationStorageInitializer implements ApplicationRunner {
         createDirectory(storageProperties.getUploadTempPath());
         createDirectory(storageProperties.getAudioTempPath());
         createDirectory(storageProperties.getLogPath());
-        log.info("Runtime storage ready, baseDir={}", storageProperties.getBasePath());
+        log.info("运行时存储目录已就绪, baseDir={}", storageProperties.getBasePath());
     }
 
     private void createDirectory(Path path) {

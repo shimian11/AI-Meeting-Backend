@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * InterviewQuestion MongoDB Repository
+ * 面试题目 MongoDB 仓储
  */
 @Repository
 public interface InterviewQuestionRepository extends MongoRepository<InterviewQuestion, String> {

@@ -5,8 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 /**
- * Application-level thread-pool configuration.
- * Splits async workloads by task type for predictable isolation.
+ * 应用级线程池配置。
+ * 按任务类型拆分异步负载，以获得可预期的隔离效果。
  */
 @Data
 @Component

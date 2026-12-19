@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Resolves a stable rate-limit key for each request.
+ * 为每个请求解析稳定的限流 key。
  */
 @Component
 @RequiredArgsConstructor

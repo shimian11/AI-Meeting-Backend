@@ -1,7 +1,7 @@
 package com.banma.interview.common.ratelimit;
 
 /**
- * Effective per-bucket rate-limit policy.
+ * 生效的按桶限流策略。
  */
 public record RequestRateLimitPolicy(
         String bucketName,

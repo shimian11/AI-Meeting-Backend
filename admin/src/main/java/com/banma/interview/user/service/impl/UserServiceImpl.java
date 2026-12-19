@@ -36,7 +36,6 @@ import static com.banma.interview.common.enums.UserErrorCodeEnum.USER_NAME_EXIST
 import static com.banma.interview.common.enums.UserErrorCodeEnum.USER_SAVE_ERROR;
 
 /**
- * User service implementation.
  * 用户服务实现：提供用户查询、注册、更新、登录登出及分页查询能力。
  */
 @Service

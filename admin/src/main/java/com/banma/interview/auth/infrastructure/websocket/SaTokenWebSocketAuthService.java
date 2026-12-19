@@ -36,7 +36,7 @@ public class SaTokenWebSocketAuthService implements WebSocketAuthService {
             Long tokenUserId = currentUserService.getUserIdByUsername(tokenUsername);
             return tokenUserId != null && String.valueOf(tokenUserId).equals(pathUserId);
         } catch (Exception ex) {
-            log.warn("Failed to resolve userId from token username, username={}", tokenUsername, ex);
+            log.warn("由 token 用户名解析 userId 失败, username={}", tokenUsername, ex);
             return false;
         }
     }

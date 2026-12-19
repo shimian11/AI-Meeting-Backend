@@ -19,7 +19,7 @@ import java.lang.reflect.Method;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Duplicate-submit guard backed by a Redisson distributed lock.
+ * 基于 Redisson 分布式锁的重复提交拦截。
  */
 @Slf4j
 @Aspect
@@ -43,11 +43,11 @@ public class PreventDuplicateSubmitAspect {
                     TimeUnit.SECONDS
             );
             if (!acquired) {
-                log.warn("Duplicate submit intercepted, lockKey={}", lockKey);
+                log.warn("重复提交已拦截, lockKey={}", lockKey);
                 throw new ClientException(preventDuplicateSubmit.message());
             }
 
-            log.debug("Acquired duplicate-submit lock, lockKey={}", lockKey);
+            log.debug("已获取重复提交锁, lockKey={}", lockKey);
             return joinPoint.proceed();
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
@@ -55,7 +55,7 @@ public class PreventDuplicateSubmitAspect {
         } finally {
             if (acquired && lock.isHeldByCurrentThread()) {
                 lock.unlock();
-                log.debug("Released duplicate-submit lock, lockKey={}", lockKey);
+                log.debug("已释放重复提交锁, lockKey={}", lockKey);
             }
         }
     }

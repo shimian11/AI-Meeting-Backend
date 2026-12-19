@@ -32,7 +32,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * User management controller.
+ * 用户管理控制器
  */
 @RestController
 @RequestMapping("/api/banma/v1/users")

@@ -61,7 +61,7 @@ public class InterviewEvaluationService {
     private final BanmaAgentClient banmaAgentClient;
 
     /**
-     * Evaluate current answer by scorer workflow and return normalized result fields.
+     * 按评分官工作流评估当前答案，并返回归一化后的结果字段
      * 评估当前答案：先走评分工作流，解析失败时降级到 prompt 直评，最后统一归一化字段。
      */
     public Map<String, Object> evaluateAnswer(

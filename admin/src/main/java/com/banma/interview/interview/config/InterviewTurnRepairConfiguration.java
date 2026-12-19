@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 /**
- * Retry-repair configuration for interview turn persistence.
+ * 面试轮次持久化的重试补偿配置
  */
 @Data
 @Component

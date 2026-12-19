@@ -9,7 +9,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 
 /**
- * Application service for websocket session status and server-side push.
  * WebSocket 消息推送应用服务：封装向指定用户推送消息、查询在线状态以及批量推送能力。
  */
 @Slf4j
@@ -24,7 +23,7 @@ public class WebSocketMessageService {
      */
     public boolean sendMessageToUser(String userId, String type, String message, String data) {
         // 语音转写通道已下线（讯飞 ASR 清理，2026-11-11）：统一返回失败，调用方按不可达处理
-        log.warn("WebSocket push skipped: transcription channel offline, userId={}, type={}", userId, type);
+        log.warn("WebSocket 推送已跳过: 语音转写通道已下线, userId={}, type={}", userId, type);
         return false;
     }
 

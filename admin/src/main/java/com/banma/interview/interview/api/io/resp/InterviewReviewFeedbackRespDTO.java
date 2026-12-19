@@ -5,7 +5,7 @@ import lombok.Data;
 import java.util.List;
 
 /**
- * Structured end-of-interview review feedback for report rendering.
+ * 面试结束后的结构化复盘反馈，供报告页渲染使用
  */
 @Data
 public class InterviewReviewFeedbackRespDTO {

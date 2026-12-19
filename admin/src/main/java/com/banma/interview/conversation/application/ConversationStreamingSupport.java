@@ -45,7 +45,7 @@ public class ConversationStreamingSupport {
                 request.successHandler.run();
             }
         } catch (Exception ex) {
-            log.error("Conversation streaming failed, sessionId={}", request.sessionId, ex);
+            log.error("会话流式处理失败, sessionId={}", request.sessionId, ex);
             // （5）异常时保存错误消息，并执行错误回调
             int responseTime = (int) (System.currentTimeMillis() - startTime);
             try {
@@ -56,7 +56,7 @@ public class ConversationStreamingSupport {
                         ex.getMessage()
                 ));
             } catch (Exception persistenceEx) {
-                log.error("Failed to persist conversation error message, sessionId={}",
+                log.error("会话错误消息落库失败, sessionId={}",
                         request.sessionId, persistenceEx);
             }
             if (request.errorHandler != null) {

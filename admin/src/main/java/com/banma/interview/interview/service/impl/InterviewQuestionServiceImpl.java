@@ -169,7 +169,7 @@ public class InterviewQuestionServiceImpl implements InterviewQuestionService {
             }
             return false;
         } catch (Exception e) {
-            log.error("Delete interview question failed, id={}, error={}", id, e.getMessage());
+            log.error("删除面试题失败, id={}, error={}", id, e.getMessage());
             return false;
         }
     }
@@ -228,7 +228,7 @@ public class InterviewQuestionServiceImpl implements InterviewQuestionService {
             return saveInterviewQuestion(question);
         } catch (Exception e) {
             // （4）解析异常时保存原始响应，并把异常信息写入错误字段
-            log.error("Create interview question from AI response failed, sessionId={}, error={}",
+            log.error("解析 AI 出题响应并落库失败, sessionId={}, error={}",
                     reqDTO == null ? null : reqDTO.getSessionId(), e.getMessage(), e);
             InterviewQuestion fallbackQuestion = buildQuestionForUpsert(reqDTO, responseTime, tokenCount, aiResponseData);
             if (StrUtil.isNotBlank(e.getMessage())) {
@@ -321,7 +321,7 @@ public class InterviewQuestionServiceImpl implements InterviewQuestionService {
                 return normalized == null ? Collections.emptyMap() : normalized;
             }
         } catch (Exception ignored) {
-            // Fallback to empty map.
+            // 解析失败时降级为空 Map
         }
         // （3）无法解析时返回空 Map
         return Collections.emptyMap();
@@ -437,7 +437,7 @@ public class InterviewQuestionServiceImpl implements InterviewQuestionService {
                         .filter(StrUtil::isNotBlank)
                         .collect(Collectors.toList());
             } catch (Exception ignored) {
-                // Fallback to split.
+                // 解析失败时降级为按分隔符切分
             }
         }
         // （5）按中英文逗号、分号或换行切分

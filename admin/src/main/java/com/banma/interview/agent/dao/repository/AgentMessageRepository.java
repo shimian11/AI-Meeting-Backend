@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 /**
- * AgentMessage MongoDB Repository
+ * AgentMessage 的 MongoDB 仓储
  */
 @Repository
 public interface AgentMessageRepository extends MongoRepository<AgentMessage, String> {

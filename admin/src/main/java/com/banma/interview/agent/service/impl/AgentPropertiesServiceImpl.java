@@ -92,7 +92,7 @@ public class AgentPropertiesServiceImpl extends ServiceImpl<AgentPropertiesMappe
         if (agentPropertiesDO != null) {
             BeanUtils.copyProperties(agentPropertiesDO, result);
         } else {
-            log.warn("按名称未查不到智能体配置, agentName={}", name);
+            log.warn("按名称未查到智能体配置, agentName={}", name);
         }
         return result;
     }

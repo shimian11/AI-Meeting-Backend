@@ -38,7 +38,6 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Interview orchestration service, including main-question and follow-up restoration.
  * 面试编排服务：转发提取、答题、神态评估，并负责当前题解析与追问状态恢复。
  */
 @Service
@@ -165,11 +164,11 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
     }
 
     /**
-     * Resolve current question by sessionId without moving the flow cursor.
-     * Priority:
-     * 1) flow state in Redis
-     * 2) latest turn log recovery
-     * 3) fallback to first question
+     * 按会话解析当前题，不推进流程游标
+     * 优先级：
+     * 1) Redis 中的 flow 状态
+     * 2) 按最新轮次日志恢复
+     * 3) 兜底取第一题
      * 按会话解析当前题并返回给前端，不推进游标：优先 flow 缓存，其次按轮次日志恢复，最后重建 flow。
      */
     public InterviewAnswerRespDTO getCurrentQuestion(String sessionId) {
@@ -233,7 +232,7 @@ public class InterviewAgentOrchestrationService implements InterviewWorkflowServ
             fillCurrentQuestionResponse(sessionId, response, questionNumber, questionContent, flowState);
             return response.success();
         } catch (Exception e) {
-            log.error("Failed to get current question, sessionId: {}", sessionId, e);
+            log.error("获取当前题目失败, sessionId: {}", sessionId, e);
             return response.fail("failed to get current question: " + e.getMessage());
         }
     }

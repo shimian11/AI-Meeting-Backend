@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * AI guard configuration for interview workflow.
+ * 面试流程的 AI 防护配置
  */
 @Data
 @Component

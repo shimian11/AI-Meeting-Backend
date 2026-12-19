@@ -21,11 +21,11 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Shared thread pools split by workload type:
- * - general async tasks
- * - interview AI I/O tasks
- * - CPU-intensive local compute tasks
- * - query/read-heavy async tasks
+ * 按负载类型拆分的共享线程池：
+ * - 通用异步任务
+ * - 面试 AI I/O 任务
+ * - CPU 密集型本地计算任务
+ * - 查询/读取密集型异步任务
  */
 @Configuration
 @RequiredArgsConstructor

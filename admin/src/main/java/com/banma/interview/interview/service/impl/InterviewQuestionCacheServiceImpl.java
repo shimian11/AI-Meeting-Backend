@@ -181,9 +181,9 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
                 stringRedisTemplate.expire(cacheKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
             }
             
-            log.info("Cached interview questions, sessionId: {}, count: {}", sessionId, questions.size());
+            log.info("缓存面试题目, sessionId: {}, count: {}", sessionId, questions.size());
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("缓存面试题目失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
     
@@ -211,9 +211,9 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
                 stringRedisTemplate.expire(cacheKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
             }
             
-            log.info("Cached interview suggestions, sessionId: {}, count: {}", sessionId, suggestions.size());
+            log.info("缓存面试建议, sessionId: {}, count: {}", sessionId, suggestions.size());
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("缓存面试建议失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
     
@@ -232,9 +232,9 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
 
             stringRedisTemplate.opsForValue().set(cacheKey, resumeScore.toString());
             stringRedisTemplate.expire(cacheKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
-            log.info("Interview cache service message", sessionId, resumeScore);
+            log.info("缓存简历得分, sessionId: {}, score: {}", sessionId, resumeScore);
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("缓存简历得分失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
     
@@ -251,9 +251,9 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             String cacheKey = DEMEANOR_SCORE_KEY + sessionId;
             stringRedisTemplate.opsForValue().set(cacheKey, demeanorScore.toString());
             stringRedisTemplate.expire(cacheKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
-            log.info("Interview cache service message", sessionId, demeanorScore);
+            log.info("缓存仪态评分, sessionId: {}, score: {}", sessionId, demeanorScore);
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("缓存仪态评分失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
     
@@ -295,10 +295,10 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
                     questionMap.put(entry.getKey().toString(), entry.getValue().toString());
                 });
             
-            log.info("Loaded interview questions from cache, sessionId: {}, count: {}", sessionId, questionMap.size());
+            log.info("读取面试题目缓存, sessionId: {}, count: {}", sessionId, questionMap.size());
             return questionMap;
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("读取面试题目缓存失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
             return new HashMap<>();
         }
     }
@@ -319,7 +319,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             }
             return null;
         } catch (Exception e) {
-            log.error("Failed to get resume score, sessionId: {}", sessionId, e);
+            log.error("读取简历得分失败, sessionId: {}", sessionId, e);
             return null;
         }
     }
@@ -347,9 +347,9 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             String payload = JSON.toJSONString(resumeContext);
             stringRedisTemplate.opsForValue().set(cacheKey, payload);
             stringRedisTemplate.expire(cacheKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
-            log.info("Interview cache service message", sessionId, resumeContext.keySet());
+            log.info("缓存简历上下文, sessionId: {}, keys: {}", sessionId, resumeContext.keySet());
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("缓存简历上下文失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
 
@@ -376,7 +376,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             });
             return parsed == null ? new HashMap<>() : parsed;
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("读取简历上下文失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
             return new HashMap<>();
         }
     }
@@ -392,7 +392,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
         try {
             return interviewScoreService.getSessionDemeanorScore(sessionId);
         } catch (Exception e) {
-            log.error("Failed to get demeanor score, sessionId: {}", sessionId, e);
+            log.error("读取仪态评分失败, sessionId: {}", sessionId, e);
             return null;
         }
     }
@@ -415,9 +415,9 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             String cacheKey = INTERVIEW_FOLLOW_UP_QUESTIONS_KEY + sessionId;
             stringRedisTemplate.opsForHash().put(cacheKey, questionNumber.trim(), questionContent.trim());
             stringRedisTemplate.expire(cacheKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
-            log.info("Cached follow-up question, sessionId: {}, questionNumber: {}", sessionId, questionNumber);
+            log.info("缓存追问题目, sessionId: {}, questionNumber: {}", sessionId, questionNumber);
         } catch (Exception e) {
-            log.error("Failed to cache follow-up question, sessionId: {}, questionNumber: {}", sessionId, questionNumber, e);
+            log.error("缓存追问题目失败, sessionId: {}, questionNumber: {}", sessionId, questionNumber, e);
         }
     }
 
@@ -453,7 +453,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             });
             return followUpQuestionMap;
         } catch (Exception e) {
-            log.error("Failed to get follow-up questions, sessionId: {}", sessionId, e);
+            log.error("读取追问题目失败, sessionId: {}", sessionId, e);
             return followUpQuestionMap;
         }
     }
@@ -496,10 +496,10 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
                     suggestionMap.put(entry.getKey().toString(), entry.getValue().toString());
                 });
             
-            log.info("Loaded interview suggestions from cache, sessionId: {}, count: {}", sessionId, suggestionMap.size());
+            log.info("读取面试建议缓存, sessionId: {}, count: {}", sessionId, suggestionMap.size());
             return suggestionMap;
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("读取面试建议缓存失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
             return new HashMap<>();
         }
     }
@@ -524,7 +524,8 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             }
             return question != null ? question.toString() : null;
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, questionNumber, e.getMessage(), e);
+            log.error("按题号查询题目失败, sessionId: {}, questionNumber: {}, message: {}",
+                    sessionId, questionNumber, e.getMessage(), e);
             return null;
         }
     }
@@ -541,9 +542,9 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             String cacheKey = INTERVIEW_QUESTIONS_KEY + sessionId;
             String followUpCacheKey = INTERVIEW_FOLLOW_UP_QUESTIONS_KEY + sessionId;
             stringRedisTemplate.delete(List.of(cacheKey, followUpCacheKey));
-            log.info("Cleared interview question cache, sessionId: {}", sessionId);
+            log.info("清理面试题目缓存, sessionId: {}", sessionId);
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("清理面试题目缓存失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
     
@@ -558,9 +559,9 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             // （1）删除面试建议缓存键
             String cacheKey = INTERVIEW_SUGGESTIONS_KEY + sessionId;
             stringRedisTemplate.delete(cacheKey);
-            log.info("Cleared interview suggestion cache, sessionId: {}", sessionId);
+            log.info("清理面试建议缓存, sessionId: {}", sessionId);
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("清理面试建议缓存失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
     
@@ -572,7 +573,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
         try {
             InterviewQuestion question = interviewQuestionService.getBySessionId(sessionId);
             if (question == null) {
-                log.warn("Interview question data not found, sessionId: {}", sessionId);
+                log.warn("面试题目数据不存在, sessionId: {}", sessionId);
                 return;
             }
             
@@ -592,21 +593,21 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
                         stringRedisTemplate.expire(cacheKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
                     }
                     
-                    log.info("Interview cache service message", sessionId, questionsMap.size());
+                    log.info("按 questionsJson 恢复面试题目缓存, sessionId: {}, count: {}", sessionId, questionsMap.size());
                     return;
                 } catch (Exception e) {
-                    log.warn("Interview cache service message", e.getMessage());
+                    log.warn("解析 questionsJson 失败: {}", e.getMessage());
                 }
             }
             
             // JSON 不可用时回退到列表字段写入缓存。
             if (question.getQuestions() != null && !question.getQuestions().isEmpty()) {
                 cacheInterviewQuestions(sessionId, question.getQuestions());
-                log.info("Interview cache service message", sessionId, question.getQuestions().size());
+                log.info("按题目列表回写面试题目缓存, sessionId: {}, count: {}", sessionId, question.getQuestions().size());
             }
             
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("从数据库加载面试题目失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
     
@@ -618,7 +619,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
         try {
             InterviewQuestion question = interviewQuestionService.getBySessionId(sessionId);
             if (question == null) {
-                log.warn("Interview suggestion data not found, sessionId: {}", sessionId);
+                log.warn("面试建议数据不存在, sessionId: {}", sessionId);
                 return;
             }
             
@@ -638,21 +639,21 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
                         stringRedisTemplate.expire(cacheKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
                     }
                     
-                    log.info("Interview cache service message", sessionId, suggestionsMap.size());
+                    log.info("按 suggestionsJson 恢复面试建议缓存, sessionId: {}, count: {}", sessionId, suggestionsMap.size());
                     return;
                 } catch (Exception e) {
-                    log.warn("Interview cache service message", e.getMessage());
+                    log.warn("解析 suggestionsJson 失败: {}", e.getMessage());
                 }
             }
             
             // JSON 不可用时回退到列表字段写入缓存。
             if (question.getSuggestions() != null && !question.getSuggestions().isEmpty()) {
                 cacheInterviewSuggestions(sessionId, question.getSuggestions());
-                log.info("Interview cache service message", sessionId, question.getSuggestions().size());
+                log.info("按建议列表回写面试建议缓存, sessionId: {}, count: {}", sessionId, question.getSuggestions().size());
             }
             
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("从数据库加载面试建议失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
     
@@ -663,15 +664,15 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
         try {
             InterviewQuestion question = interviewQuestionService.getBySessionId(sessionId);
             if (question == null || question.getResumeScore() == null) {
-                log.warn("Resume score data not found, sessionId: {}", sessionId);
+                log.warn("简历得分数据不存在, sessionId: {}", sessionId);
                 return;
             }
             
             cacheResumeScore(sessionId, question.getResumeScore());
-            log.info("Interview cache service message", sessionId, question.getResumeScore());
+            log.info("从数据库回填简历得分, sessionId: {}, score: {}", sessionId, question.getResumeScore());
             
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("从数据库加载简历得分失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
     
@@ -686,7 +687,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
         try {
             return interviewScoreService.getSessionTotalScore(sessionId, getInterviewTurns(sessionId));
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("读取面试平均分失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
             return 0;
         }
     }
@@ -703,10 +704,10 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
         try {
             // （1）调用评分服务累加分数并返回最新平均分
             Integer total = interviewScoreService.addSessionScore(sessionId, score);
-            log.info("Interview cache service message", sessionId, score, total);
+            log.info("累加本次答题得分, sessionId: {}, score: {}, total: {}", sessionId, score, total);
             return total;
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, score, e.getMessage(), e);
+            log.error("累加答题得分失败, sessionId: {}, score: {}, message: {}", sessionId, score, e.getMessage(), e);
             return getSessionTotalScore(sessionId);
         }
     }
@@ -721,9 +722,9 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
         try {
             // （1）调用评分服务清理该会话的分数缓存
             interviewScoreService.resetSessionScore(sessionId);
-            log.info("Reset session score, sessionId: {}", sessionId);
+            log.info("重置面试得分, sessionId: {}", sessionId);
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("重置面试得分失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
 
@@ -743,7 +744,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             // （2）委托雷达服务计算各维度得分
             return interviewRadarService.buildRadarChart(resumeScore, interviewScore, demeanorScore);
         } catch (Exception e) {
-            log.error("Failed to get radar chart data, sessionId: {}", sessionId, e);
+            log.error("读取雷达图数据失败, sessionId: {}", sessionId, e);
             RadarChartDTO defaultChart = new RadarChartDTO();
             defaultChart.setResumeScore(0);
             defaultChart.setInterviewPerformance(0);
@@ -778,9 +779,9 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             stringRedisTemplate.expire(emoticonKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
             stringRedisTemplate.expire(compositeKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
             
-            log.info("Cached demeanor score details, sessionId: {}", sessionId);
+            log.info("缓存仪态各维度得分, sessionId: {}", sessionId);
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("缓存仪态各维度得分失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
     
@@ -795,7 +796,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
         try {
             return interviewScoreService.getSessionDemeanorScoreDetails(sessionId);
         } catch (Exception e) {
-            log.error("Failed to get demeanor detail scores, sessionId: {}", sessionId, e);
+            log.error("读取仪态各维度得分失败, sessionId: {}", sessionId, e);
             DemeanorScoreDTO defaultScore = new DemeanorScoreDTO();
             defaultScore.setPanicLevel(0);
             defaultScore.setSeriousnessLevel(0);
@@ -819,9 +820,9 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             stringRedisTemplate.opsForValue().set(cacheKey, interviewDirection);
             // 设置缓存过期时间。
             stringRedisTemplate.expire(cacheKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
-            log.info("Interview cache service message", sessionId, interviewDirection);
+            log.info("缓存面试方向, sessionId: {}, direction: {}", sessionId, interviewDirection);
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("缓存面试方向失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
         }
     }
     
@@ -845,10 +846,10 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
                     cacheInterviewDirection(sessionId, direction);
                 }
             }
-            log.info("Interview cache service message", sessionId, direction);
+            log.info("读取面试方向, sessionId: {}, direction: {}", sessionId, direction);
             return direction;
         } catch (Exception e) {
-            log.error("Interview cache service message", sessionId, e.getMessage(), e);
+            log.error("读取面试方向失败, sessionId: {}, message: {}", sessionId, e.getMessage(), e);
             return null;
         }
     }
@@ -905,7 +906,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             state.setVersion(Convert.toInt(entries.get("version"), 1));
             return state;
         } catch (Exception e) {
-            log.error("Failed to get interview flow state, sessionId: {}", sessionId, e);
+            log.error("读取面试流程状态失败, sessionId: {}", sessionId, e);
             return null;
         }
     }
@@ -1021,7 +1022,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             // （2）直接写入状态快照，失败仅记录日志
             saveFlowState(sessionId, flowState);
         } catch (Exception ex) {
-            log.error("Failed to restore interview flow, sessionId: {}", sessionId, ex);
+            log.error("恢复面试流程状态失败, sessionId: {}", sessionId, ex);
         }
     }
 
@@ -1045,7 +1046,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             stringRedisTemplate.expire(cacheKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
             return added != null && added > 0;
         } catch (Exception e) {
-            log.error("Failed to record answer request id, sessionId: {}, requestId: {}", sessionId, requestId, e);
+            log.error("记录回答请求幂等标记失败, sessionId: {}, requestId: {}", sessionId, requestId, e);
             return true;
         }
     }
@@ -1094,7 +1095,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             stringRedisTemplate.opsForSet().remove(requestKey, requestId);
             return false;
         } catch (Exception e) {
-            log.error("Failed to append interview turn idempotently, sessionId: {}", sessionId, e);
+            log.error("幂等追加轮次日志失败, sessionId: {}", sessionId, e);
             return false;
         }
     }
@@ -1131,12 +1132,12 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
                         turns.add(parsed);
                     }
                 } catch (Exception ex) {
-                    log.warn("Failed to parse interview turn item, sessionId: {}", sessionId, ex);
+                    log.warn("解析轮次日志失败, sessionId: {}", sessionId, ex);
                 }
             }
             return turns;
         } catch (Exception e) {
-            log.error("Failed to get interview turns, sessionId: {}", sessionId, e);
+            log.error("读取轮次日志失败, sessionId: {}", sessionId, e);
             return new ArrayList<>();
         }
     }
@@ -1167,7 +1168,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             stringRedisTemplate.expire(cacheKey, CACHE_EXPIRE_HOURS, TimeUnit.HOURS);
             return true;
         } catch (Exception e) {
-            log.error("Failed to append interview turn, sessionId: {}", sessionId, e);
+            log.error("追加轮次日志失败, sessionId: {}", sessionId, e);
             return false;
         }
     }
@@ -1198,7 +1199,7 @@ public class InterviewQuestionCacheServiceImpl implements InterviewQuestionCache
             }
         }
         // （3）重试耗尽时记录告警并返回当前最新状态
-        log.warn("Flow CAS update retries exhausted, sessionId={}", sessionId);
+        log.warn("流程状态 CAS 重试次数耗尽, sessionId={}", sessionId);
         return getInterviewFlow(sessionId);
     }
 

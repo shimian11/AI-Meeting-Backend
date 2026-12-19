@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Session-level lock for heavy AI operations.
+ * AI 重调用的会话级锁
  * 重耗时 AI 操作的会话级分布式锁，用于降低同一会话重复触发 AI 调用。
  */
 @Service

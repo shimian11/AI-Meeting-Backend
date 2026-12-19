@@ -84,17 +84,17 @@ public interface InterviewQuestionCacheService {
     Integer getSessionDemeanorScore(String sessionId);
 
     /**
-     * Cache one follow-up question for the current session.
-     * @param sessionId session id
-     * @param questionNumber follow-up question number, such as 1-F1
-     * @param questionContent question content
+     * 缓存当前会话的一道追问题目
+     * @param sessionId 会话 id
+     * @param questionNumber 追问题号，如 1-F1
+     * @param questionContent 题目内容
      */
     void cacheFollowUpQuestion(String sessionId, String questionNumber, String questionContent);
 
     /**
-     * Get cached follow-up questions for a session.
-     * @param sessionId session id
-     * @return follow-up question map
+     * 获取会话已缓存的追问题目
+     * @param sessionId 会话 id
+     * @return 追问题目映射
      */
     Map<String, String> getSessionFollowUpQuestions(String sessionId);
     
@@ -199,89 +199,89 @@ public interface InterviewQuestionCacheService {
     String getSessionInterviewDirection(String sessionId);
 
     /**
-     * Initialize interview flow state for a session.
-     * @param sessionId session id
-     * @param totalQuestions total main questions
+     * 初始化会话的面试流程状态
+     * @param sessionId 会话 id
+     * @param totalQuestions 主问题总数
      */
     void initInterviewFlow(String sessionId, Integer totalQuestions);
 
     /**
-     * Get interview flow state.
-     * @param sessionId session id
-     * @return flow state, null when absent
+     * 获取面试流程状态
+     * @param sessionId 会话 id
+     * @return 流程状态，不存在时返回 null
      */
     InterviewFlowState getInterviewFlow(String sessionId);
 
     /**
-     * Update interview flow status.
-     * @param sessionId session id
-     * @param status flow status
+     * 更新面试流程状态
+     * @param sessionId 会话 id
+     * @param status 流程状态
      */
     void updateInterviewFlowStatus(String sessionId, String status);
 
     /**
-     * Increase follow-up count for current main question.
-     * @param sessionId session id
-     * @return updated flow state
+     * 当前主问题的追问次数加一
+     * @param sessionId 会话 id
+     * @return 更新后的流程状态
      */
     InterviewFlowState incrementFollowUpCount(String sessionId);
 
     /**
-     * Enter one follow-up question for the current main question.
-     * @param sessionId session id
-     * @param questionNumber follow-up question number
-     * @return updated flow state
+     * 针对当前主问题进入一道追问题目
+     * @param sessionId 会话 id
+     * @param questionNumber 追问题号
+     * @return 更新后的流程状态
      */
     InterviewFlowState startFollowUpQuestion(String sessionId, String questionNumber);
 
     /**
-     * Advance to next main question.
-     * @param sessionId session id
-     * @return updated flow state
+     * 推进到下一道主问题
+     * @param sessionId 会话 id
+     * @return 更新后的流程状态
      */
     InterviewFlowState advanceToNextQuestion(String sessionId);
 
     /**
-     * Mark interview completed.
-     * @param sessionId session id
-     * @return updated flow state
+     * 标记面试已完成
+     * @param sessionId 会话 id
+     * @return 更新后的流程状态
      */
     InterviewFlowState markInterviewCompleted(String sessionId);
 
     /**
      * 恢复面试流程状态（补偿动作）。
-     * @param sessionId session id
-     * @param flowState target flow state
+     * @param sessionId 会话 id
+     * @param flowState 目标流程状态
      */
     void restoreInterviewFlow(String sessionId, InterviewFlowState flowState);
 
     /**
-     * Record request id for idempotency.
-     * @param sessionId session id
-     * @param requestId client request id
-     * @return true when this is a new request id
+     * 记录请求 id 以实现幂等
+     * @param sessionId 会话 id
+     * @param requestId 客户端请求 id
+     * @return 是新的请求 id 时返回 true
      */
     boolean markAnswerRequestProcessed(String sessionId, String requestId);
 
     /**
-     * Append one interview turn log to cache.
-     * @param sessionId session id
-     * @param turnData turn payload
+     * 追加一条面试轮次日志到缓存
+     * @param sessionId 会话 id
+     * @param turnData 轮次数据
      */
     void appendInterviewTurn(String sessionId, InterviewTurnLog turnData);
 
     /**
-     * Append one interview turn log once by requestId.
-     * @param sessionId session id
-     * @param turnData turn payload
-     * @return true when append succeeded or duplicated by the same requestId
+     * 按 requestId 幂等地追加一条面试轮次日志
+     * @param sessionId 会话 id
+     * @param turnData 轮次数据
+     * @return 追加成功或同一 requestId 重复追加时返回 true
      */
     boolean appendInterviewTurnIfAbsent(String sessionId, InterviewTurnLog turnData);
 
     /**
-     * List interview turn logs from cache.
-     * @param sessionId session id
-     * @return turn log list
+     * 查询缓存中的面试轮次日志列表
+     * @param sessionId 会话 id
+     * @return 轮次日志列表
      */
     List<InterviewTurnLog> getInterviewTurns(String sessionId);
 }

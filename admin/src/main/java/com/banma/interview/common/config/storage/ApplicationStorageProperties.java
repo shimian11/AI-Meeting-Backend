@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import java.nio.file.Path;
 
 /**
- * Runtime storage configuration for uploads, temporary audio files and logs.
+ * 上传文件、临时音频文件与日志的运行时存储配置。
  */
 @Data
 @Component
