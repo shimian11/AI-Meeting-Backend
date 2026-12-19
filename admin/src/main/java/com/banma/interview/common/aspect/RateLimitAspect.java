@@ -52,7 +52,7 @@ public class RateLimitAspect {
         // 3、超过上限才拦（注意是 > 不是 ==，且拦完不 reset —— 计数继续累计，
         //    这样用户在窗口内反复重试也仍是"已超限"，不会因为被拦一次就白捡一次额度）
         if (count != null && count > rateLimit.limit()) {
-            log.warn("RateLimit 触发拦截: key={}, count={}, limit={}", key, count, rateLimit.limit());
+            log.warn("限流触发拦截: key={}, count={}, limit={}", key, count, rateLimit.limit());
             throw new ClientException(rateLimit.message());
         }
 
