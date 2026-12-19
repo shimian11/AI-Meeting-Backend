@@ -1,5 +1,6 @@
 package com.banma.interview.interview.application.runtime;
 
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.TypeReference;
@@ -21,6 +22,7 @@ import com.banma.interview.interview.service.model.InterviewRuntimeLoadMode;
 import com.banma.interview.interview.service.model.InterviewRuntimeScoreAggregate;
 import com.banma.interview.interview.service.model.InterviewSessionStatus;
 import com.banma.interview.interview.service.model.InterviewTurnLog;
+import com.banma.interview.interview.shared.InterviewQuestionNumbers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
@@ -109,7 +111,7 @@ public class InterviewSessionRuntimeRehydrateService {
             // （5）仍未拿到锁时放弃重建，返回基于快照的只读视图
             if (lock == null) {
                 log.warn(
-                "Failed to acquire runtime rehydrate lock after waiting, sessionId={}",
+                "等待后仍未获取到运行态重水化锁, sessionId={}",
                 sessionId);
 
                 return buildView(
@@ -124,7 +126,7 @@ public class InterviewSessionRuntimeRehydrateService {
             // （7）线程被中断时恢复中断标记
             Thread.currentThread().interrupt();
         } catch (Exception ex) {
-            log.warn("Failed to ensure runtime, sessionId={}", sessionId, ex);
+            log.warn("确保运行态可用失败, sessionId={}", sessionId, ex);
         } finally {
             // （8）无论成功失败都释放锁
             runtimeLockService.release(lock);
@@ -446,7 +448,7 @@ public class InterviewSessionRuntimeRehydrateService {
         // （3）回写流程：已结束的会话直接记为完成态，否则写入推导出的流程
         if (scope.includesFlow()) {
             if (terminal) {
-                writeFlow(sessionId, buildCompletedFlow(material.questions == null ? 0 : material.questions.size()));
+                writeFlow(sessionId, InterviewFlowState.completed(material.questions == null ? 0 : material.questions.size()));
                 return;
             }
             writeFlow(sessionId, material.flow);
@@ -762,7 +764,7 @@ public class InterviewSessionRuntimeRehydrateService {
             Map<String, Object> parsed = JSON.parseObject(record.getSessionSnapshotJson(), new TypeReference<LinkedHashMap<String, Object>>() {
             });
             Map<String, Object> radar = parsed == null ? null : asObjectMap(parsed.get("radar"));
-            return radar == null ? null : asInteger(radar.get("demeanorEvaluation"));
+            return radar == null ? null : Convert.toInt(radar.get("demeanorEvaluation"), null);
         } catch (Exception ex) {
             return null;
         }
@@ -851,8 +853,8 @@ public class InterviewSessionRuntimeRehydrateService {
             if (turn == null || StrUtil.isBlank(turn.getNextQuestionNumber()) || StrUtil.isBlank(turn.getNextQuestion())) {
                 continue;
             }
-            String questionNumber = normalizeQuestionNumber(turn.getNextQuestionNumber());
-            if (questionNumber != null && questionNumber.contains("-F")) {
+            String questionNumber = InterviewQuestionNumbers.normalize(turn.getNextQuestionNumber());
+            if (InterviewQuestionNumbers.isFollowUp(questionNumber)) {
                 followUpQuestions.put(questionNumber, turn.getNextQuestion().trim());
             }
         }
@@ -900,22 +902,22 @@ public class InterviewSessionRuntimeRehydrateService {
         // （2）会话已结束时直接构造完成态流程
         int totalQuestions = questions == null ? 0 : questions.size();
         if (isTerminalSession(session)) {
-            return buildCompletedFlow(totalQuestions);
+            return InterviewFlowState.completed(totalQuestions);
         }
         // （3）无轮次时按初始状态或空流程处理
         if (turns == null || turns.isEmpty()) {
-            return totalQuestions > 0 ? buildInitialFlow(totalQuestions) : null;
+            return totalQuestions > 0 ? InterviewFlowState.initial(totalQuestions) : null;
         }
         // （4）以最新轮次判断是否已结束或推进到下一题
         InterviewTurnLog latest = turns.get(turns.size() - 1);
         if (latest == null || Boolean.TRUE.equals(latest.getFinished())) {
-            return buildCompletedFlow(totalQuestions);
+            return InterviewFlowState.completed(totalQuestions);
         }
-        String nextQuestionNumber = normalizeQuestionNumber(latest.getNextQuestionNumber());
+        String nextQuestionNumber = InterviewQuestionNumbers.normalize(latest.getNextQuestionNumber());
         if (StrUtil.isBlank(nextQuestionNumber)) {
-            return totalQuestions > 0 ? buildInitialFlow(totalQuestions) : null;
+            return totalQuestions > 0 ? InterviewFlowState.initial(totalQuestions) : null;
         }
-        return buildFlow(nextQuestionNumber, totalQuestions);
+        return InterviewFlowState.forQuestion(nextQuestionNumber, totalQuestions);
     }
 
     /**
@@ -972,121 +974,6 @@ public class InterviewSessionRuntimeRehydrateService {
     }
 
     /**
-     * 构造初始流程：处于提问态、下标为 0、指向第 1 题。
-     */
-    private InterviewFlowState buildInitialFlow(int totalQuestions) {
-        // （1）填充初始流程字段
-        InterviewFlowState flow = new InterviewFlowState();
-        flow.setStatus("ASKING");
-        flow.setCurrentIndex(0);
-        flow.setCurrentQuestionNumber(totalQuestions > 0 ? "1" : null);
-        flow.setTotalQuestions(totalQuestions);
-        flow.setFollowUpCount(0);
-        flow.setMaxFollowUp(2);
-        flow.setVersion(1);
-        return flow;
-    }
-
-    /**
-     * 构造完成态流程：下标等于题目总数、无当前题号。
-     */
-    private InterviewFlowState buildCompletedFlow(int totalQuestions) {
-        // （1）填充完成态流程字段
-        InterviewFlowState flow = new InterviewFlowState();
-        flow.setStatus("COMPLETED");
-        flow.setCurrentIndex(Math.max(totalQuestions, 0));
-        flow.setCurrentQuestionNumber(null);
-        flow.setTotalQuestions(Math.max(totalQuestions, 0));
-        flow.setFollowUpCount(0);
-        flow.setMaxFollowUp(2);
-        flow.setVersion(1);
-        return flow;
-    }
-
-    /**
-     * 按题号构造流程状态：判断是否为追问，并推导当前下标与追问次数。
-     */
-    private InterviewFlowState buildFlow(String questionNumber, int totalQuestions) {
-        // （1）解析主问题序号并判断状态是提问还是追问
-        InterviewFlowState flow = new InterviewFlowState();
-        Integer mainQuestionNo = extractMainQuestionNo(questionNumber);
-        flow.setStatus(questionNumber != null && questionNumber.contains("-F") ? "FOLLOW_UP" : "ASKING");
-        // （2）填充下标、题号、题目总数与追问次数
-        flow.setCurrentIndex(mainQuestionNo == null ? 0 : Math.max(mainQuestionNo - 1, 0));
-        flow.setCurrentQuestionNumber(normalizeQuestionNumber(questionNumber));
-        flow.setTotalQuestions(Math.max(totalQuestions, 0));
-        flow.setFollowUpCount(resolveFollowUpCount(questionNumber));
-        flow.setMaxFollowUp(2);
-        flow.setVersion(1);
-        return flow;
-    }
-
-    /**
-     * 从题号中提取主问题序号（追问 "1-F1" 取主问题 1）。
-     */
-    private Integer extractMainQuestionNo(String questionNumber) {
-        // （1）归一化题号，空值返回 null
-        String normalized = normalizeQuestionNumber(questionNumber);
-        if (StrUtil.isBlank(normalized)) {
-            return null;
-        }
-        // （2）截取 "-F" 之前的作为主问题号并解析
-        int separatorIndex = normalized.indexOf("-F");
-        String mainPart = separatorIndex > 0 ? normalized.substring(0, separatorIndex) : normalized;
-        try {
-            return Integer.parseInt(mainPart);
-        } catch (Exception ex) {
-            return null;
-        }
-    }
-
-    /**
-     * 解析追问序号（"1-F2" 返回 2），非追问题号返回 0。
-     */
-    private int resolveFollowUpCount(String questionNumber) {
-        // （1）非追问格式直接返回 0
-        if (StrUtil.isBlank(questionNumber) || !questionNumber.toUpperCase().matches("\\d+-F\\d+")) {
-            return 0;
-        }
-        // （2）截取 "-F" 之后的数字作为追问序号
-        int separatorIndex = questionNumber.indexOf("-F");
-        try {
-            return Math.max(Integer.parseInt(questionNumber.substring(separatorIndex + 2).trim()), 0);
-        } catch (Exception ex) {
-            return 0;
-        }
-    }
-
-    /**
-     * 归一化题号：统一大写、去除前导零，保留 "主问题-F追问" 格式。
-     */
-    private String normalizeQuestionNumber(String questionNumber) {
-        // （1）空值返回 null，并统一去空格转大写
-        if (StrUtil.isBlank(questionNumber)) {
-            return null;
-        }
-        String normalized = questionNumber.trim().toUpperCase();
-        // （2）纯数字题号去除前导零
-        if (normalized.matches("\\d+")) {
-            try {
-                return String.valueOf(Integer.parseInt(normalized));
-            } catch (Exception ex) {
-                return normalized;
-            }
-        }
-        // （3）追问格式分别规范化主问题号与追问序号
-        if (normalized.matches("\\d+-F\\d+")) {
-            String[] parts = normalized.split("-F");
-            try {
-                return Integer.parseInt(parts[0]) + "-F" + Integer.parseInt(parts[1]);
-            } catch (Exception ex) {
-                return normalized;
-            }
-        }
-        return normalized;
-    }
-
-    /**
      * 把任意对象转换为键为字符串的 Map，非 Map 对象先转 JSON 再解析。
      */
     @SuppressWarnings("unchecked")
@@ -1104,18 +991,6 @@ public class InterviewSessionRuntimeRehydrateService {
         // （2）其他对象先序列化再解析为 Map，null 返回 null
         return value == null ? null : JSON.parseObject(JSON.toJSONString(value), new TypeReference<LinkedHashMap<String, Object>>() {
         });
-    }
-
-    /** 把对象转换为 Integer，值为空或无法解析时返回 null。 */
-    private Integer asInteger(Object value) {
-        if (value == null) {
-            return null;
-        }
-        try {
-            return Integer.parseInt(String.valueOf(value));
-        } catch (Exception ex) {
-            return null;
-        }
     }
 
     /**
