@@ -3,6 +3,7 @@ package com.banma.interview.interview.service;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.banma.interview.interview.dao.entity.InterviewRecordDO;
+import com.banma.interview.interview.dao.entity.InterviewSession;
 import com.banma.interview.interview.api.io.req.InterviewRecordPageReqDTO;
 import com.banma.interview.interview.api.io.req.InterviewRecordSaveReqDTO;
 import com.banma.interview.interview.api.io.resp.InterviewRecordRespDTO;
@@ -34,6 +35,13 @@ public interface InterviewRecordService extends IService<InterviewRecordDO> {
      * @return 面试记录
      */
     InterviewRecordRespDTO getBySessionId(String sessionId, Long userId);
+
+    /**
+     * 按已完成归属校验的会话获取面试记录
+     * @param session 已完成归属校验的会话
+     * @return 面试记录
+     */
+    InterviewRecordRespDTO getByOwnedSession(InterviewSession session);
     
     /**
      * 从Redis保存面试记录

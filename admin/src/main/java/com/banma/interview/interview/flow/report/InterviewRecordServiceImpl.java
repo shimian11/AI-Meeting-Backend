@@ -52,7 +52,6 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Interview record service implementation.
  * 面试记录服务实现：负责记录落库、分页查询、报告字段补齐与最终收口。
  */
 @Slf4j
@@ -157,7 +156,7 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
         if (record.getId() == null) {
             try {
                 baseMapper.insert(record);
-                log.info("Created interview record, userId={}, sessionId={}", userId, sessionId);
+                log.info("创建面试记录, userId={}, sessionId={}", userId, sessionId);
             } catch (DuplicateKeyException duplicateKeyException) {
                 InterviewRecordDO existingRecord = baseMapper.selectOne(queryWrapper);
                 if (existingRecord == null) {
@@ -168,11 +167,11 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
                     record.setCreateTime(existingRecord.getCreateTime());
                 }
                 baseMapper.updateById(record);
-                log.info("Recovered duplicate interview record insert by update, userId={}, sessionId={}", userId, sessionId);
+                log.info("重复插入面试记录已转为更新, userId={}, sessionId={}", userId, sessionId);
             }
         } else {
             baseMapper.updateById(record);
-            log.info("Updated interview record, userId={}, sessionId={}", userId, sessionId);
+            log.info("更新面试记录, userId={}, sessionId={}", userId, sessionId);
         }
         // （6）刷新会话运行时快照
         runtimeSnapshotService.refreshAfterFinalize(sessionId);
@@ -225,29 +224,48 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
     }
 
     /**
-     * 按会话查询面试记录详情；记录不存在时按缓存自动补建，并补齐报告展示字段。
+     * 按会话查询面试记录详情：先校验会话归属，再复用已校验会话的查询逻辑。
      */
     @Override
     public InterviewRecordRespDTO getBySessionId(String sessionId, Long userId) {
-        // （1）校验参数并按用户与会话查询记录
+        // （1）校验参数与会话归属，避免下游重复做归属查询
         if (StrUtil.isBlank(sessionId)) {
             throw new ClientException(InterviewErrorCodeEnum.SESSION_ID_EMPTY);
         }
         validateUserId(userId);
+        InterviewSession session = interviewSessionOwnershipService.requireOwnedSession(sessionId, userId);
+        // （2）归属校验通过后交由已鉴权入口查询
+        return getByOwnedSession(session);
+    }
 
+    /**
+     * 按会话查询面试记录详情；记录不存在时按缓存自动补建，并补齐报告展示字段。
+     *
+     * <p>调用方必须已完成归属校验：本方法直接使用 session 上的 userId 与 sessionId 查询，不再重复校验属主。</p>
+     */
+    @Override
+    public InterviewRecordRespDTO getByOwnedSession(InterviewSession session) {
+        // （1）会话或 sessionId 缺失时无记录可查
+        if (session == null || StrUtil.isBlank(session.getSessionId())) {
+            return null;
+        }
+        String sessionId = session.getSessionId();
+        Long userId = session.getUserId();
+
+        // （2）按用户与会话查询记录
         LambdaQueryWrapper<InterviewRecordDO> queryWrapper = Wrappers.lambdaQuery(InterviewRecordDO.class)
                 .eq(InterviewRecordDO::getUserId, userId)
                 .eq(InterviewRecordDO::getSessionId, sessionId)
                 .eq(InterviewRecordDO::getDelFlag, 0);
         InterviewRecordDO record = baseMapper.selectOne(queryWrapper);
         if (record == null) {
-            // Auto-create a record from cache when report page is opened for the first time.
-            // （2）首次打开报告页时按缓存自动补建记录
+            // 报告页首次打开时，记录缺失则按缓存自动补建
+            // （3）首次打开报告页时按缓存自动补建记录
             try {
                 saveInterviewRecord(sessionId, userId, new InterviewRecordSaveReqDTO());
                 record = baseMapper.selectOne(queryWrapper);
             } catch (Exception ex) {
-                log.warn("Auto-create interview record failed, sessionId={}, userId={}", sessionId, userId, ex);
+                log.warn("自动创建面试记录失败, sessionId={}, userId={}", sessionId, userId, ex);
             }
         }
         if (record == null) {
@@ -259,7 +277,7 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
         if (StrUtil.isNotBlank(record.getInterviewSuggestions())) {
             respDTO.setInterviewSuggestionsMap(parseInterviewSuggestions(record.getInterviewSuggestions()));
         }
-        // （3）补齐雷达图、回放与复盘反馈等报告字段
+        // （4）补齐雷达图、回放与复盘反馈等报告字段
         enrichReportFields(sessionId, record, respDTO);
         return respDTO;
     }
@@ -294,12 +312,12 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
                         interviewSessionService.finishSession(sessionId, userId);
                         saveInterviewRecord(sessionId, userId, new InterviewRecordSaveReqDTO());
                     }
-                    log.info("Saved interview record from redis, sessionId={}, userId={}, attempt={}",
+                    log.info("已从 redis 保存面试记录, sessionId={}, userId={}, attempt={}",
                             sessionId, userId, attempt);
                     return;
                 } catch (Exception ex) {
                     Metrics.counter("finalize_retry_total").increment();
-                    log.warn("Finalize attempt failed, sessionId={}, userId={}, attempt={}",
+                    log.warn("收口尝试失败, sessionId={}, userId={}, attempt={}",
                             sessionId, userId, attempt, ex);
                     if (attempt >= MAX_FINALIZE_RETRIES) {
                         throw ex;
@@ -498,7 +516,7 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
             });
             return result;
         } catch (Exception ex) {
-            log.warn("Failed to parse indexed map json", ex);
+            log.warn("解析序号映射 json 失败", ex);
             return Collections.emptyMap();
         }
     }
@@ -556,7 +574,7 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
             }
             return status.name();
         } catch (IllegalArgumentException ex) {
-            log.warn("Unknown interview session status: {}", sessionStatus);
+            log.warn("未知的面试会话状态: {}", sessionStatus);
             return sessionStatus;
         }
     }
@@ -612,7 +630,7 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
     }
 
     /**
-     * Populate structured report fields for frontend rendering:
+     * 补齐供前端渲染的结构化报告字段：
      * 1) radarChart / radarDimensions
      * 2) playbackItems
      * 补齐报告展示字段：雷达图与维度、答题回放列表、复盘反馈。
@@ -653,7 +671,7 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
             );
             return parsed == null ? Collections.emptyMap() : parsed;
         } catch (Exception ex) {
-            log.warn("Failed to parse session snapshot json", ex);
+            log.warn("从快照解析会话 json 失败", ex);
             return Collections.emptyMap();
         }
     }
@@ -672,7 +690,7 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
         try {
             return JSON.parseObject(JSON.toJSONString(radarObj), RadarChartDTO.class);
         } catch (Exception ex) {
-            log.warn("Failed to parse radar from snapshot", ex);
+            log.warn("从快照解析雷达图失败", ex);
             return null;
         }
     }
@@ -695,7 +713,7 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
             );
             return parsedTurns == null ? Collections.emptyList() : parsedTurns;
         } catch (Exception ex) {
-            log.warn("Failed to parse turns from snapshot", ex);
+            log.warn("从快照解析轮次失败", ex);
             return Collections.emptyList();
         }
     }
@@ -731,7 +749,7 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
         try {
             return JSON.parseObject(JSON.toJSONString(reviewFeedback), InterviewReviewFeedbackRespDTO.class);
         } catch (Exception ex) {
-            log.warn("Failed to parse review feedback from snapshot", ex);
+            log.warn("从快照解析复盘反馈失败", ex);
             return null;
         }
     }
@@ -1089,7 +1107,7 @@ public class InterviewRecordServiceImpl extends ServiceImpl<InterviewRecordMappe
             }
         }
 
-        log.debug("Parsed interview suggestions, rawLength={}, parsedCount={}",
+        log.debug("解析面试建议完成, rawLength={}, parsedCount={}",
                 suggestionsString.length(), suggestionsMap.size());
         return suggestionsMap;
     }

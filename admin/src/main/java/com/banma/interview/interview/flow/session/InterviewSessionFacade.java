@@ -267,14 +267,15 @@ public class InterviewSessionFacade {
      * 读取会话总分：缓存优先，缓存无有效分时回退到面试记录中的分数。
      */
     public Integer getSessionTotalScore(String sessionId, Long userId) {
-        interviewSessionService.requireOwnedSession(sessionId, userId);
+        // （1）先校验会话归属，已校验会话留给记录查询复用，避免二次归属查询
+        InterviewSession session = interviewSessionService.requireOwnedSession(sessionId, userId);
         runtimeRehydrateService.ensureRuntime(sessionId, InterviewRuntimeLoadMode.READ_ONLY, InterviewRuntimeRehydrateScope.SCORE_ONLY);
         // 分数读取顺序：缓存 > 记录快照，避免缓存丢失导致分数回退。
         Integer score = interviewQuestionCacheService.getSessionTotalScore(sessionId);
         if (score != null && score > 0) {
             return score;
         }
-        InterviewRecordRespDTO record = interviewRecordService.getBySessionId(sessionId, userId);
+        InterviewRecordRespDTO record = interviewRecordService.getByOwnedSession(session);
         if (record != null && record.getInterviewScore() != null) {
             return record.getInterviewScore();
         }
