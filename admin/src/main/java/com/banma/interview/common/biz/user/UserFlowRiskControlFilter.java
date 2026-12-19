@@ -20,7 +20,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 
 /**
- * Global request rate-limit filter.
+ * 全局请求速率限制filter
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -46,13 +46,13 @@ public class UserFlowRiskControlFilter implements Filter {
         try {
             allowed = requestRateLimitService.tryAcquire(key, policy);
         } catch (Throwable ex) {
-            log.error("Request rate limiting failed, key={}, bucket={}", key, policy.bucketName(), ex);
+            log.error("请求限流失败, key={}, bucket={}", key, policy.bucketName(), ex);
             writeFailure((HttpServletResponse) response, policy.timeWindowSeconds());
             return;
         }
 
         if (!allowed) {
-            log.warn("Request rejected by rate limiter, key={}, bucket={}, uri={}",
+            log.warn("请求被限流器拒绝, key={}, bucket={}, uri={}",
                     key, policy.bucketName(), httpRequest.getRequestURI());
             writeFailure((HttpServletResponse) response, policy.timeWindowSeconds());
             return;
@@ -64,12 +64,12 @@ public class UserFlowRiskControlFilter implements Filter {
             try {
                 aiAllowed = requestRateLimitService.tryAcquire(key, aiPolicy);
             } catch (Throwable ex) {
-                log.error("AI bucket rate limiting failed, key={}, bucket={}", key, aiPolicy.bucketName(), ex);
+                log.error("AI 桶限流失败, key={}, bucket={}", key, aiPolicy.bucketName(), ex);
                 writeFailure((HttpServletResponse) response, aiPolicy.timeWindowSeconds());
                 return;
             }
             if (!aiAllowed) {
-                log.warn("Request rejected by AI bucket limiter, key={}, bucket={}, uri={}",
+                log.warn("请求被 AI 桶限流器拒绝, key={}, bucket={}, uri={}",
                         key, aiPolicy.bucketName(), httpRequest.getRequestURI());
                 writeFailure((HttpServletResponse) response, aiPolicy.timeWindowSeconds());
                 return;
