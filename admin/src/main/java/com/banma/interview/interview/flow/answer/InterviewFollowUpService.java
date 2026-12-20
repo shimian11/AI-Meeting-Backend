@@ -6,10 +6,13 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * 面试追问服务：拿评分官给出的 follow_up_question 作为追问内容，按次数上限裁决。
  *
- * 不再调用任何 AI：评分官在评分时已针对本次答案生成追问建议
+ * 不再调用任何 AI：评分官在评分时已针对本次答案生成追问建议；
+ * 评分官没给题干时，用遗漏要点拼一句兜底追问（避免静默回落主问题）
  */
 
 @Service
@@ -19,6 +22,8 @@ public class InterviewFollowUpService {
     /**
      * 生成追问问题：检查追问次数上限后，用评分官给出的追问建议作为题干。
      *
+     * @param fallbackFollowUpQuestion 评分官给出的追问建议（可空）
+     * @param missingPoints            评分官给出的遗漏要点；无追问建议时用第一条拼兜底追问
      * @param maxFollowUp 追问上限，由规则决策给出（正数）；本服务不再自设默认值，
      *                    否则改 yaml 的 default-max-follow-up 不会生效（K26）
      * @return 追问结果；超过上限或无可用的追问内容时返回空结果
@@ -30,12 +35,12 @@ public class InterviewFollowUpService {
             String currentQuestion,
             String answerContent,
             String fallbackFollowUpQuestion,
+            List<String> missingPoints,
             Integer currentFollowUpCount,
             int maxFollowUp) {
 
         // （1）先做追问次数兜底，超过上限直接停止追问。
         int safeCurrentFollowUpCount = Math.max(0, currentFollowUpCount == null ? 0 : currentFollowUpCount);
-        String sanitizedFallbackQuestion = sanitizeFollowUpQuestion(fallbackFollowUpQuestion);
         if (safeCurrentFollowUpCount >= maxFollowUp) {
             return FollowUpQuestionResult.empty();
         }
@@ -47,18 +52,39 @@ public class InterviewFollowUpService {
             return FollowUpQuestionResult.empty();
         }
 
-        // （3）追问文本直接用评分官给出的建议问题
-        //     评分官的 follow_up_question 已针对本次答案生成；旧追问工作流随星辰删除，
-        //     再调一次只会白跑、抛异常、刷一条 warn
-        String questionContent = sanitizedFallbackQuestion;
+        // （3）题干优先用评分官给出的追问建议；没有时用遗漏要点兜底，仍没有才返回空结果
+        String questionContent = sanitizeFollowUpQuestion(fallbackFollowUpQuestion);
+        if (StrUtil.isBlank(questionContent)) {
+            questionContent = buildFollowUpFromMissingPoints(missingPoints);
+        }
+        if (StrUtil.isBlank(questionContent)) {
+            return FollowUpQuestionResult.empty();
+        }
 
         return new FollowUpQuestionResult(questionNumber, questionContent, safeCurrentFollowUpCount + 1);
     }
 
     /**
-     * 清洗追问文本：过滤无效占位值、补问号并截断到 100 字。
+     * 用遗漏要点中的第一条拼兜底追问（如「你刚才的回答没有提到「X」，能展开讲讲吗」）。
      */
-    private String sanitizeFollowUpQuestion(String question) {
+    private String buildFollowUpFromMissingPoints(List<String> missingPoints) {
+        if (missingPoints == null || missingPoints.isEmpty()) {
+            return null;
+        }
+        for (String point : missingPoints) {
+            if (StrUtil.isNotBlank(point)) {
+                return sanitizeFollowUpQuestion("你刚才的回答没有提到「" + point.trim() + "」，能展开讲讲吗");
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 清洗追问文本：过滤无效占位值、补问号并截断到 100 字。
+     *
+     * <p>流水线与追问服务共用这一份实现，避免两处规则漂移。</p>
+     */
+    static String sanitizeFollowUpQuestion(String question) {
         // （1）空值直接返回
         if (StrUtil.isBlank(question)) {
             return null;
