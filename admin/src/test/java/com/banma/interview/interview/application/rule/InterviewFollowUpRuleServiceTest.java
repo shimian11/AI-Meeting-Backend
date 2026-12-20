@@ -116,11 +116,57 @@ class InterviewFollowUpRuleServiceTest {
         context.setSessionId("s-5");
 
         context.markNeedFollowUp("AI_SUGGESTED", "follow-up suggested by ai result");
-        context.markNeedFollowUp("LOW_SCORE", "score below threshold: 40 < 60");
         context.markNeedFollowUp("MISSING_POINTS", "missing points or follow-up hint detected");
 
-        assertEquals("AI_SUGGESTED+LOW_SCORE+MISSING_POINTS", context.getDecision().getReasonCode());
+        assertEquals("AI_SUGGESTED+MISSING_POINTS", context.getDecision().getReasonCode());
         assertTrue(context.getDecision().isNeedFollowUp());
+    }
+
+    /**
+     * 兜底路径同样执行「答得很差（低于低分阈值）不追问」守卫。
+     */
+    @Test
+    void shouldNotFollowUpWhenAnswerTooPoorInFallback() {
+        FlowExecutor flowExecutor = mock(FlowExecutor.class);
+        InterviewRuleEngineConfiguration configuration = defaultConfiguration();
+        configuration.setFailOpen(true);
+        InterviewFollowUpRuleService service = spy(new InterviewFollowUpRuleService(flowExecutor, configuration));
+        doThrow(new RuntimeException("boom")).when(service).executeChain(anyString(), any(InterviewFollowUpRuleContext.class));
+
+        InterviewFollowUpRuleContext context = new InterviewFollowUpRuleContext();
+        context.setSessionId("s-6");
+        context.setFollowUpCount(0);
+        context.setFollowUpNeededFromAi(true);
+        context.setScore(20);
+
+        InterviewFollowUpRuleDecision decision = service.decide(context);
+
+        assertTrue(decision.isFallback());
+        assertFalse(decision.isNeedFollowUp());
+        assertEquals("ANSWER_TOO_POOR", decision.getReasonCode());
+    }
+
+    /**
+     * 低分边界：40 分不算答得很差，仍可追问；只有低于 40 才被守卫否决。
+     */
+    @Test
+    void shouldKeepFollowUpAtLowScoreBoundaryInFallback() {
+        FlowExecutor flowExecutor = mock(FlowExecutor.class);
+        InterviewRuleEngineConfiguration configuration = defaultConfiguration();
+        configuration.setFailOpen(true);
+        InterviewFollowUpRuleService service = spy(new InterviewFollowUpRuleService(flowExecutor, configuration));
+        doThrow(new RuntimeException("boom")).when(service).executeChain(anyString(), any(InterviewFollowUpRuleContext.class));
+
+        InterviewFollowUpRuleContext context = new InterviewFollowUpRuleContext();
+        context.setSessionId("s-7");
+        context.setFollowUpCount(0);
+        context.setFollowUpNeededFromAi(true);
+        context.setScore(40);
+
+        InterviewFollowUpRuleDecision decision = service.decide(context);
+
+        assertTrue(decision.isNeedFollowUp());
+        assertEquals("AI_SUGGESTED", decision.getReasonCode());
     }
 
     /**
@@ -142,7 +188,7 @@ class InterviewFollowUpRuleServiceTest {
         configuration.setRuleVersion("v1.0.0");
         configuration.setDefaultChainId("default_followup_chain");
         configuration.setDefaultMaxFollowUp(2);
-        configuration.setDefaultLowScoreThreshold(60);
+        configuration.setDefaultLowScoreThreshold(40);
         return configuration;
     }
 
