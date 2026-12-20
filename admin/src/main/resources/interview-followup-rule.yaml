@@ -9,4 +9,5 @@ banma-interview:
       fail-open: true
       rule-version: v1.0.0
       default-max-follow-up: 2
-      default-low-score-threshold: 60
+      # 低分阈值：低于此分视为「答得很差」，不追问（守卫拦截）
+      default-low-score-threshold: 40
