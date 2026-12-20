@@ -387,7 +387,8 @@ public class InterviewAnswerPipeline {
 
         // （4）解析追问相关字段并写入响应
         ctx.followUpNeeded = interviewResponseParser.asBoolean(evaluationResult.get("follow_up_needed"));
-        ctx.followUpQuestion = sanitizeFollowUpQuestion(interviewResponseParser.asString(evaluationResult.get("follow_up_question")));
+        ctx.followUpQuestion = InterviewFollowUpService.sanitizeFollowUpQuestion(
+                interviewResponseParser.asString(evaluationResult.get("follow_up_question")));
         ctx.missingPoints = interviewResponseParser.asStringList(evaluationResult.get("missing_points"));
 
         ctx.score = score;
@@ -439,6 +440,7 @@ public class InterviewAnswerPipeline {
                     ctx.currentQuestion,
                     ctx.requestParam.getAnswerContent(),
                     ctx.followUpQuestion,
+                    ctx.missingPoints,
                     ctx.currentFollowUpCount,
                     resolvedMaxFollowUp
             );
@@ -467,6 +469,12 @@ public class InterviewAnswerPipeline {
                 ).success();
                 return true;
             }
+            // 规则判定要追问但既无 AI 题干也无遗漏要点：明确告警，避免"静默跳过追问"难以排查
+            log.warn("追问判定命中但缺少可用追问内容，回落主问题, sessionId={}, requestId={}, questionNumber={}, reasonCode={}",
+                    ctx.sessionId,
+                    ctx.requestId,
+                    ctx.currentQuestionNumber,
+                    ruleDecision == null ? null : ruleDecision.getReasonCode());
         }
 
         // （3）无追问时推进主问题；到末题则标记完成并返回 finish。
@@ -682,24 +690,6 @@ public class InterviewAnswerPipeline {
                     questionNumber, followUpCount, InterviewQuestionNumbers.isFollowUp(questionNumber));
         }
         return InterviewQuestionNumbers.isFollowUpByState(followUpCount, questionNumber);
-    }
-
-    /**
-     * 清洗追问文本，过滤 none/null/N/A/- 等无效占位值。
-     */
-    private String sanitizeFollowUpQuestion(String question) {
-        if (StrUtil.isBlank(question)) {
-            return null;
-        }
-        String normalized = question.trim();
-        if ("none".equalsIgnoreCase(normalized)
-                || "null".equalsIgnoreCase(normalized)
-                || "__FINISH__".equalsIgnoreCase(normalized)
-                || "N/A".equalsIgnoreCase(normalized)
-                || "-".equals(normalized)) {
-            return null;
-        }
-        return normalized;
     }
 
     /**
