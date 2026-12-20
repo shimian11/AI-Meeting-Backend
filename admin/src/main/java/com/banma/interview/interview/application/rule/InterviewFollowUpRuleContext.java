@@ -25,7 +25,7 @@ public class InterviewFollowUpRuleContext {
     /** 当前答题得分 */
     private Integer score;
 
-    /** 低分追问阈值（低于此分即触发追问） */
+    /** 低分阈值：得分低于此分视为答得太差，直接不追问（硬否决） */
     private int lowScoreThreshold;
 
     /** AI评估结果中是否建议追问 */
@@ -54,7 +54,7 @@ public class InterviewFollowUpRuleContext {
     /**
      * 标记无需追问（硬否决）。
      *
-     * <p>只有守卫节点用它：完成态、追问次数到顶。它会终止整条链，
+     * <p>只有守卫节点用它：完成态、追问次数到顶、答得太差（低分）。它会终止整条链，
      * 且直接覆盖原因，因为「不能追问」比「为什么想追问」更重要。</p>
      */
     public void markNoFollowUp(String reasonCode, String reasonText) {
