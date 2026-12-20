@@ -115,17 +115,28 @@ public class InterviewFollowUpRuleService {
             InterviewFollowUpRuleContext context,
             String fallbackReasonCode,
             String fallbackReasonText) {
-        // （1）计算生效上限，并判断是否仍可追问
+        // （1）计算生效上限并校验：与规则链守卫顺序一致，先看次数上限，再看是否答得太差
         int resolvedMax = defaultMaxFollowUp();
         boolean underLimit = context.getFollowUpCount() < resolvedMax;
-        boolean needFollowUp = context.isFollowUpNeededFromAi() && underLimit;
+        int lowScoreThreshold = resolveLowScoreThreshold();
+        boolean tooPoor = context.getScore() != null && context.getScore() < lowScoreThreshold;
+        boolean needFollowUp = context.isFollowUpNeededFromAi() && underLimit && !tooPoor;
         // （2）根据是否追问选择原因码与原因描述
-        String reasonCode = needFollowUp
-                ? "AI_SUGGESTED"
-                : (underLimit ? fallbackReasonCode : "FOLLOW_UP_LIMIT_REACHED");
-        String reasonText = needFollowUp
-                ? "follow_up_needed from ai result"
-                : (underLimit ? fallbackReasonText : "follow-up limit reached");
+        String reasonCode;
+        String reasonText;
+        if (needFollowUp) {
+            reasonCode = "AI_SUGGESTED";
+            reasonText = "follow_up_needed from ai result";
+        } else if (!underLimit) {
+            reasonCode = "FOLLOW_UP_LIMIT_REACHED";
+            reasonText = "follow-up limit reached";
+        } else if (tooPoor) {
+            reasonCode = "ANSWER_TOO_POOR";
+            reasonText = "answer too poor to follow up: " + context.getScore() + " < " + lowScoreThreshold;
+        } else {
+            reasonCode = fallbackReasonCode;
+            reasonText = fallbackReasonText;
+        }
         // （3）构造默认无追问决策，再按判定结果覆盖是否追问标记
         InterviewFollowUpRuleDecision decision = InterviewFollowUpRuleDecision.noFollowUp(
                 resolvedMax,
@@ -160,10 +171,9 @@ public class InterviewFollowUpRuleService {
     }
 
     /**
-     * 解析配置中的低分阈值，未配置或非法时取 60。
+     * 解析低分阈值：低于此分视为答得很差，不追问；交给配置类统一取默认值。
      */
     private int resolveLowScoreThreshold() {
-        Integer defaultThreshold = ruleConfiguration.getDefaultLowScoreThreshold();
-        return defaultThreshold != null && defaultThreshold >= 0 ? defaultThreshold : 60;
+        return ruleConfiguration.resolveDefaultLowScoreThreshold();
     }
 }
