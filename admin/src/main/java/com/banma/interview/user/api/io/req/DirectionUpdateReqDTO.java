@@ -9,7 +9,7 @@ import lombok.Data;
 public class DirectionUpdateReqDTO {
 
     /**
-     * 面试方向，须为四方向枚举之一（后端开发/前端开发/物联网开发/大数据）
+     * 面试方向，须为四方向枚举之一（后端开发/前端开发/Agent应用开发/AI全栈开发）
      */
     private String direction;
 }

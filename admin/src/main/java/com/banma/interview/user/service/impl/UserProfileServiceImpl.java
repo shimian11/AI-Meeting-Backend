@@ -33,7 +33,7 @@ public class UserProfileServiceImpl extends ServiceImpl<UserMapper, UserDO>
      * 合法面试方向：与 Python 出题官的 direction 归一化口径、Qdrant payload 的 direction 过滤值逐字一致
      */
     private static final Set<String> VALID_DIRECTIONS =
-            Set.of("后端开发", "前端开发", "物联网开发", "大数据");
+            Set.of("后端开发", "前端开发", "Agent应用开发", "AI全栈开发");
 
     /**
      * 岗位进度五态：与前端 JOB_STATUS_TONE 的键逐字一致

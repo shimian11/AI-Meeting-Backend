@@ -37,7 +37,7 @@ public class UserDO extends BaseDO {
     private String phone;
 
     /**
-     * 面试方向（后端开发/前端开发/物联网开发/大数据），未设置为 null
+     * 面试方向（后端开发/前端开发/Agent应用开发/AI全栈开发），未设置为 null
      */
     private String direction;
 
